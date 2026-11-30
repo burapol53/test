@@ -258,7 +258,7 @@ body.auth-ok #authScreen{display:none}
   </div>
 </header>
 
-<div id="gSub" class="hidden"><button id="sbDash" onclick="gSub('dash')">📊 แดชบอร์ด</button><button id="sbJobs" onclick="gSub('jobs')">🔧 บันทึก/ตรวจเช็คงานซ่อม</button></div>
+<div id="gSub" class="hidden"><button id="sbDash" onclick="gSub('dash')">📊 แดชบอร์ด</button><button id="sbJobs" onclick="gSub('jobs')">🔧 บันทึก/ตรวจเช็คงานซ่อม <span id="sbJobsBadge" class="hidden ml-1 inline-flex min-w-[18px] h-[18px] px-1.5 items-center justify-center rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">0</span></button></div>
 <main id="stage">
   <div class="loadwrap" id="loadGarage"><div class="ld"><div class="spinner"></div><div>กำลังโหลดระบบอู่…</div></div></div>
   <div class="loadwrap" id="loadPurchase"><div class="ld"><div class="spinner"></div><div>กำลังโหลดระบบจัดซื้อ…</div></div></div>
@@ -879,6 +879,7 @@ body.auth-ok #authScreen{display:none}
                             <i class="fa-solid fa-clipboard-check text-sm md:text-base w-4 text-center shrink-0"></i>
                             <span class="md:hidden">ตรวจเช็ครถ</span>
                             <span class="hidden md:inline">ตรวจเช็ครถ <span class="text-[11px] opacity-85">(มือถือ/ช่าง)</span></span>
+                            <span id="inspectTabBadge" class="hidden max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-orange-600 text-white text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
                         </button>
                         <button onclick="switchMainTab('queue')" id="tabBtnQueue" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
                             <i class="fa-solid fa-list-ol text-sm md:text-base w-4 text-center shrink-0"></i>
@@ -2233,6 +2234,14 @@ body.auth-ok #authScreen{display:none}
                     <button type="button" onclick="PGSParts.markAllRead()" class="text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium">รับทราบทั้งหมด</button>
                 </div>
                 <div id="pgsNotices" class="mt-3 space-y-2"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ <span id="pgsSignUnreadChip" class="hidden text-[11px] bg-rose-500 text-white px-2 py-0.5 rounded-full">0 ใหม่</span></h3>
+                    <button id="pgsSignAckAll" type="button" onclick="PGSParts.acknowledgeAllSignNotifications()" class="text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium">รับทราบทั้งหมด</button>
+                </div>
+                <div id="pgsSignNotifications" class="mt-3 space-y-2"></div>
             </div>
 
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
@@ -6113,7 +6122,13 @@ body.auth-ok #authScreen{display:none}
             const searchVal = (document.getElementById('searchHistoryInput')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('filterJobStatus')?.value || 'all';
 
-            document.getElementById('historyCountBadge').textContent = inspectionHistory.filter(r => r.jobStatus !== 'ซ่อมเสร็จสิ้น').length;
+            const activeJobCount = inspectionHistory.filter(r => r.jobStatus !== 'ซ่อมเสร็จสิ้น').length;
+            document.getElementById('historyCountBadge').textContent = activeJobCount;
+            const inspectBadge = document.getElementById('inspectTabBadge');
+            if (inspectBadge) {
+                inspectBadge.textContent = activeJobCount > 99 ? '99+' : String(activeJobCount);
+                inspectBadge.classList.toggle('hidden', activeJobCount === 0);
+            }
             document.getElementById('statTotalRecords').textContent = inspectionHistory.length;
 
             let pendingCount = 0;
@@ -8761,7 +8776,17 @@ ${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้ร�
             w.focus();
             setTimeout(() => { try { w.print(); } catch (e) {} }, 350);
         }
-        document.addEventListener('DOMContentLoaded', () => { try { hoSyncSelect(); } catch (e) {} });
+        document.addEventListener('DOMContentLoaded', () => {
+            try { hoSyncSelect(); } catch (e) {}
+            const activeJobCount = inspectionHistory.filter(r => r.jobStatus !== 'ซ่อมเสร็จสิ้น').length;
+            const historyBadge = document.getElementById('historyCountBadge');
+            const inspectBadge = document.getElementById('inspectTabBadge');
+            if (historyBadge) historyBadge.textContent = activeJobCount;
+            if (inspectBadge) {
+                inspectBadge.textContent = activeJobCount > 99 ? '99+' : String(activeJobCount);
+                inspectBadge.classList.toggle('hidden', activeJobCount === 0);
+            }
+        });
 
         function switchMainTab(tabName) {
             const views = { inspect: 'viewInspect', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', quote: 'viewQuote' };
@@ -9646,12 +9671,14 @@ try{lastRaw=localStorage.getItem(BUS_KEY)||''}catch(e){}
 let garageCart=[];
 let PMAP=new Map();
 let filled=false;
+let externalSignUnread=0;
+let signNotifications=[];
 const knownNotices=new Set(Object.keys(state.notices));
 
 function roomClean(){return String(cfg.room||'GARAGE18W').replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()||'GARAGE18W'}
 function topic(){return 'https://ntfy.sh/smart_garage_18w_parts_'+roomClean()}
 function vis(o){return Object.values(o||{}).filter(x=>x&&(!x.room||x.room===cfg.room))}
-function unreadCount(){return vis(state.notices).filter(n=>n.unreadGarage!==false).length}
+function unreadCount(){return vis(state.notices).filter(n=>n.unreadGarage!==false).length+externalSignUnread}
 function toast(m,warn){try{if(typeof showToast==='function')showToast(m,!!warn);else alert(m)}catch(e){alert(m)}}
 
 function mergeFrom(src){
@@ -9981,6 +10008,55 @@ function renderNotices(){
       +'</div>';
   }).join('');
 }
+function signAcknowledged(n){return !!(n&&(n.acknowledged===true||Number(n.acknowledgedAt)>0))}
+function acknowledgeSignNotification(id){
+  const api=window.parent;
+  if(!api||typeof api.acknowledgeSignNotification!=='function')return toast('เชื่อมต่อระบบรับทราบไม่ได้ กรุณาลองใหม่',true);
+  return api.acknowledgeSignNotification(id);
+}
+function acknowledgeAllSignNotifications(){
+  const api=window.parent;
+  if(!api||typeof api.acknowledgeAllSignNotifications!=='function')return toast('เชื่อมต่อระบบรับทราบไม่ได้ กรุณาลองใหม่',true);
+  return api.acknowledgeAllSignNotifications();
+}
+function renderSignNotifications(){
+  const el=document.getElementById('pgsSignNotifications');
+  if(!el)return;
+  const items=signNotifications.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const unread=items.filter(n=>!signAcknowledged(n)).length;
+  const chip=document.getElementById('pgsSignUnreadChip');
+  if(chip){chip.textContent=unread+' ใหม่';chip.classList.toggle('hidden',!unread)}
+  const allButton=document.getElementById('pgsSignAckAll');
+  if(allButton){allButton.disabled=!unread;allButton.classList.toggle('opacity-50',!unread);allButton.classList.toggle('cursor-not-allowed',!unread)}
+  if(!items.length){
+    el.innerHTML='<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center border border-dashed border-slate-200">ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติใบจัดซื้อ</div>';
+    return;
+  }
+  const roles=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
+  el.innerHTML=items.map(n=>{
+    const signers=Array.isArray(n.signers)?n.signers:[];
+    const signedKeys=new Set(signers.map(s=>s.role));
+    const signedCount=n.complete?5:Math.min(5,signers.length);
+    const missing=n.complete?[]:roles.filter(r=>!signedKeys.has(r[0])).map(r=>r[1]);
+    const done=signAcknowledged(n);
+    const latest=(n.roleLabel||'ผู้ลงชื่อ')+(n.signer?' ('+esc(n.signer)+')':'');
+    const summary=n.complete||signedCount===5
+      ?'✅ ลงชื่อครบ 5/5 ตำแหน่งแล้ว'
+      :'✍️ เซ็นแล้ว '+signedCount+'/5 ตำแหน่ง'+(missing.length?' · รอ: '+missing.join(', '):'');
+    return '<div class="rounded-xl border '+(done?'border-slate-200 bg-white':'border-amber-300 bg-amber-50')+' p-3">'
+      +'<div class="flex items-start justify-between gap-2 flex-wrap"><div class="min-w-0 flex-1">'
+      +'<div class="text-xs font-bold '+(done?'text-slate-700':'text-amber-800')+'">'+(n.kind==='unlock'?'🔓 ปลดล็อกอนุมัติ':'✍️ ลงชื่อ')+' · ใบ '+esc(n.docNo||n.jobId||n.docId||'-')+'</div>'
+      +'<div class="text-[11px] text-slate-500 mt-0.5">'+(n.createdAt?stamp(n.createdAt):'-')+' · ผู้ลงชื่อ/อนุมัติล่าสุด: <b>'+esc(latest)+'</b></div>'
+      +'<div class="text-[11px] font-semibold mt-1 '+(n.complete?'text-emerald-700':'text-amber-800')+'">'+esc(summary)+'</div>'
+      +(signers.length?'<div class="text-[10px] text-slate-600 mt-1">เซ็นแล้ว: '+signers.map(s=>esc(s.label||s.role)+' ('+esc(s.name||'-')+')').join(' · ')+'</div>':'')
+      +'</div>'
+      +(done?'<span class="text-[11px] px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg font-semibold">✓ รับทราบแล้ว</span>':'<button type="button" data-sign-ack="'+esc(n.id||'')+'" class="text-[11px] px-2.5 py-1 bg-white border border-amber-300 text-amber-700 hover:bg-amber-100 rounded-lg font-semibold">✓ รับทราบแล้ว</button>')
+      +'</div></div>';
+  }).join('');
+  el.querySelectorAll('[data-sign-ack]').forEach(button=>{
+    button.addEventListener('click',()=>acknowledgeSignNotification(button.getAttribute('data-sign-ack')));
+  });
+}
 const RST={pending:['รอสโตร์ตรวจสอบ','bg-amber-50 text-amber-700 border-amber-200'],approved:['อนุมัติแล้ว','bg-emerald-50 text-emerald-700 border-emerald-200'],rejected:['สโตร์ปฏิเสธ','bg-rose-50 text-rose-700 border-rose-200'],cancelled:['ยกเลิก','bg-slate-100 text-slate-500 border-slate-200']};
 function renderReqs(){
   const el=document.getElementById('pgsMyReqs');
@@ -10068,13 +10144,15 @@ function saveCfg(){
 }
 function syncNow(){relayPoll(true);toast('กำลังซิงค์ข้อมูลกับสโตร์...')}
 function goParts(){try{switchMainTab('parts')}catch(e){}}
+function setSignNotificationCount(count){externalSignUnread=Math.max(0,Number(count)||0);setBadges()}
+function setSignNotifications(items,count){signNotifications=Array.isArray(items)?items:[];externalSignUnread=Math.max(0,Number(count)||0);renderSignNotifications();setBadges()}
 
 function quoteRequest(payload){
   const r=makeRequest(payload);
   renderReqs();setBadges();
   return r;
 }
-window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest};
+window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -10116,7 +10194,7 @@ var CUST=[
  {n:'บริษัท สินทรัพย์พยัคฆ์ จำกัด',a:'145 หมู่ 9 ถนนพหลโยธิน ต.สันทราย อ.เมืองเชียงราย จ.เชียงราย 57000',p:'061-2674000'},
  {n:'พยัคฆ์ค้าสากล บจก.',a:'141 หมู่ 25 ต.รอบเวียง อ.เมือง จ.เชียงราย 57000',p:'098-6169393'}
 ];
-var st={view:'summary',id:'',ret:'summary'},idxCache=null,idxAt=0,saveT=null,saveDoc=null;
+var st={view:'summary',id:'',ret:'summary'},idxCache=null,idxAt=0,saveT=null,saveDoc=null,signNotifyTimers={};
 
 function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nm(s){return String(s||'').toLowerCase().replace(/\/\/[^\n]*/g,' ').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim()}
@@ -10226,6 +10304,7 @@ function adminLogin(){
  if(!v)return admLoginView('กรุณากรอกรหัสแอดมิน');
  if(aHash(v,cfg.salt)!==cfg.h)return admLoginView('รหัสไม่ถูกต้อง — ลองอีกครั้ง');
  try{sessionStorage.setItem(ASESS,JSON.stringify({name:cfg.name,exp:Date.now()+ADM_TTL,docId:st.id,pinAt:cfg.at}))}catch(e){}
+ publishSignEvent(cur(),'customer',adminName(),'unlock');
  adminClose();withScroll(render);toast('ปลดล็อกใบ '+curNo()+' · '+cfg.name+' แล้ว');
 }
 function admSetupView(msg){
@@ -10247,6 +10326,7 @@ function adminSetup(){
  var at=Date.now();
  try{localStorage.setItem(AKEY,JSON.stringify({name:n,salt:salt,h:aHash(p,salt),at:at}))}catch(e){return admSetupView('บันทึกไม่ได้ (พื้นที่เต็ม)')}
  try{sessionStorage.setItem(ASESS,JSON.stringify({name:n,exp:Date.now()+ADM_TTL,docId:st.id,pinAt:at}))}catch(e){}
+ publishSignEvent(cur(),'customer',n,'unlock');
  adminClose();withScroll(render);toast('ตั้งรหัสแอดมินแล้ว · ปลดล็อกเฉพาะใบ '+curNo()+' สำหรับ '+n);
 }
 function admManageView(msg){
@@ -10359,6 +10439,39 @@ function scheduleSave(doc){if(doc)saveDoc=doc;clearTimeout(saveT);saveT=setTimeo
 function cur(){var id=st.id;if(!id)return null;return normDoc((saveDoc&&saveDoc.id===id)?saveDoc:getDoc(id))}
 function customers(){var a=null;try{a=JSON.parse(localStorage.getItem(CKEY)||'null')}catch(e){}if(Array.isArray(a)&&a.length)return a;try{localStorage.setItem(CKEY,JSON.stringify(CUST))}catch(e){}return CUST}
 function badge(){try{var n=docs().filter(function(d){return d.status!=='approved'}).length;var el=document.getElementById('quoteTabBadge');if(el){el.textContent=n||'';el.classList.toggle('hidden',!n)}}catch(e){}}
+var SIGN_ROLES=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
+function signatureInfo(d){
+ var signed=[],missing=[],latest=null;
+ SIGN_ROLES.forEach(function(role){
+  var name=String((d.sign||{})[role[0]]||'').trim();
+  var roleMeta=((d.signMeta||{})[role[0]])||{};
+  if(role[0]==='customer'&&d.source==='store'&&!roleMeta.at&&name===String((d.customer||{}).name||'').trim())name='';
+  if(!name){missing.push(role[1]);return}
+  signed.push({key:role[0],label:role[1],name:name});
+  var meta=roleMeta,at=Number(meta.at)||0;
+  if(!latest||at>(Number(latest.at)||0)||(!at&&!latest.at))latest={key:role[0],label:role[1],name:String(meta.name||name),at:at};
+ });
+ return {signed:signed,missing:missing,latest:latest};
+}
+function signatureSummaryHtml(d){
+ var info=signatureInfo(d),status=info.missing.length
+  ?'✍️ เซ็นแล้ว '+info.signed.length+'/5: '+(info.signed.map(function(s){return s.label+' ('+s.name+')'}).join(', ')||'—')+' | รอ: '+info.missing.join(', ')
+  :'✅ ลงชื่อครบ 5/5 ตำแหน่งแล้ว';
+ var names=info.missing.length?'':'<div class="mt-1 text-[10px] text-emerald-800">'+info.signed.map(function(s){return h(s.label)+' ('+h(s.name)+')'}).join(' · ')+'</div>';
+ var latest=info.latest?'<div class="mt-1 text-[10px] text-slate-600">ผู้ลงชื่อคนล่าสุด: <b>'+h(info.latest.label)+' ('+h(info.latest.name)+')</b></div>':'';
+ return '<div class="rounded-lg border '+(info.missing.length?'border-amber-200 bg-amber-50/70 text-amber-800':'border-emerald-200 bg-emerald-50 text-emerald-800')+' px-2.5 py-2 text-[10px] sm:text-[11px] leading-relaxed" aria-live="polite"><div class="font-bold">'+h(status)+'</div>'+names+latest+'</div>';
+}
+function publishSignEvent(d,role,signer,kind){
+ if(!d)return;
+ var info=signatureInfo(d),parentApi=window.parent;
+ if(!parentApi||typeof parentApi.publishSignNotification!=='function')return;
+ var payload={kind:kind||'sign',docId:d.id,docNo:d.no||d.id,jobId:d.jobId||'',role:role,signer:String(signer||'').trim(),
+  source:'garage',complete:info.signed.length===SIGN_ROLES.length,
+  signers:info.signed.map(function(s){return {role:s.key,label:s.label,name:s.name}})};
+ Promise.resolve(parentApi.publishSignNotification(payload)).then(function(ok){
+  if(!ok)console.error('บันทึกการแจ้งเตือนลายเซ็นไม่สำเร็จ',payload.docNo);
+ }).catch(function(error){console.error('บันทึกการแจ้งเตือนลายเซ็นไม่สำเร็จ',error)});
+}
 
 /* ---------- คลังอะไหล่: สโตร์ (ข้อมูลสด) + Excel fallback ---------- */
 function storeIdx(){
@@ -10491,6 +10604,7 @@ function set(f,v){
 }
 function setSign(k,v){
  var d=cur();if(!d)return;
+ var previous=String(d.sign[k]||''),next=String(v||''),timerKey=d.id+':'+k,meta=d.signMeta||(d.signMeta={});
  if(k==='customer'){
   if(!isAdmin()){toast('ช่องผู้อนุมัติซ่อม/ลูกค้า ล็อกเฉพาะแอดมิน',1);adminPanel();return}
   adminTouch();d.signMeta=d.signMeta||{};
@@ -10498,6 +10612,17 @@ function setSign(k,v){
   else delete d.signMeta.customer;
  }
  d.sign[k]=v;
+ if(previous!==next&&next.trim())meta[k]={by:k==='customer'?adminName():'ผู้ลงชื่อ',name:next.trim(),at:Date.now()};
+ if(!next.trim()){
+  if(signNotifyTimers[timerKey]){clearTimeout(signNotifyTimers[timerKey]);delete signNotifyTimers[timerKey]}
+ }else if(previous!==next||signNotifyTimers[timerKey]){
+  if(signNotifyTimers[timerKey])clearTimeout(signNotifyTimers[timerKey]);
+  signNotifyTimers[timerKey]=setTimeout(function(){
+   delete signNotifyTimers[timerKey];
+   var latestDoc=getDoc(d.id),latestName=String((latestDoc&&latestDoc.sign&&latestDoc.sign[k])||'').trim();
+   if(latestDoc&&latestName)publishSignEvent(normDoc(latestDoc),k,latestName,'sign');
+  },900);
+ }
  if(k==='customer'){
   var was=(d.status==='approved');
   if(String(v||'').trim())d.status='approved';
@@ -10505,6 +10630,7 @@ function setSign(k,v){
   put(d,true);refreshPrintBtn();refreshStatusUI();
   if(!was&&d.status==='approved'){toast('อนุมัติใบ '+d.no+' แล้ว — แจ้งเตือนอู่และสโตร์ · ย้ายไปประวัติแดชบอร์ดแล้ว');notifyApproved(d)}
  }else scheduleSave(d);
+ var summary=document.getElementById('qgSignSummary');if(summary)summary.innerHTML=signatureSummaryHtml(d);
 }
 function refreshStatusUI(){
  var d=cur(),s=document.getElementById('qgStatusSel');
@@ -10538,7 +10664,15 @@ function pickJob(id){
  d.appointDate=d.checkInDate;d.appointTime=d.checkInTime;
  var due=String(rec.estimatedCompletionDate||'');
  d.dueDate=due.slice(0,10);d.dueTime=due.slice(11,16);
- if(rec.mechanicName)d.sign.mechanic=rec.mechanicName;
+ if(rec.mechanicName){
+  var hadMechanic=String(d.sign.mechanic||'').trim(),nextMechanic=String(rec.mechanicName).trim();
+  d.sign.mechanic=rec.mechanicName;
+  if(hadMechanic!==nextMechanic&&nextMechanic){
+   d.signMeta=d.signMeta||{};
+   d.signMeta.mechanic={by:'ใบงานอู่',name:nextMechanic,at:Date.now()};
+   publishSignEvent(d,'mechanic',rec.mechanicName,'sign');
+  }
+ }
  put(d,true);render();
  toast('ดึงหัวใบจากใบงาน '+id+' · รถ '+(d.headPlate||'-')+' แล้ว');
 }
@@ -10834,6 +10968,7 @@ function renderList(){
    '</div>'+
    '<div class="mt-1.5 text-sm font-bold text-slate-800">'+h((d.customer||{}).name||'-')+'</div>'+
    '<div class="text-[11px] text-slate-500">'+(d.headPlate?'รถ '+h(d.headPlate)+(d.trailerPlate?' + '+h(d.trailerPlate):''):'— ไม่ระบุรถ')+' · '+thd(d.date)+' · อะไหล่ '+(d.parts||[]).length+' รายการ'+(d.kind==='parts'?'':' · ค่าแรง '+(d.labor||[]).length+' รายการ')+'</div>'+
+   '<div class="mt-2">'+signatureSummaryHtml(d)+'</div>'+
    '<div class="mt-1 text-xs font-bold text-emerald-700">รวม '+nf(t.grand)+' ฿'+(t.rej?' <span class="text-red-500 font-semibold">(ไม่อนุมัติ '+nf(t.rej)+' ฿)</span>':'')+'</div>'+
   '</div>'
  }).join(''):'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-400">ยังไม่มีใบเสนอราคาที่ค้างอยู่ — ใบที่อนุมัติแล้วดูได้ใน “แดชบอร์ดสรุป”</div>';
@@ -10889,6 +11024,7 @@ function renderSummary(){
    '<span class="font-mono text-[10px] font-extrabold bg-slate-900 text-amber-400 px-2 py-1 rounded-lg">'+h(d.no)+'</span>'+
    '<div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-800">'+h((d.customer||{}).name||'-')+'</div>'+
    '<div class="text-[10px] text-slate-500">'+thd(d.date)+(d.headPlate?' · รถ '+h(d.headPlate):'')+(when?' · อนุมัติ '+new Date(when).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'')+'</div></div>'+
+   '<div class="w-full">'+signatureSummaryHtml(d)+'</div>'+
    '<span class="text-xs font-extrabold text-emerald-700 whitespace-nowrap">'+nf(t.grand)+' ฿</span>'+
    '<div class="flex gap-1"><button onclick="QG.openDoc(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">เปิด</button>'+
    '<button onclick="QG.printFrom(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">พิมพ์</button></div>'+
@@ -10986,9 +11122,7 @@ function renderEditor(){
    '<span class="text-[10px] font-bold px-2 py-1 rounded '+(isRepair?'bg-red-50 text-red-700 border border-red-200':'bg-teal-50 text-teal-700 border border-teal-200')+'">'+(isRepair?'ใบเสนอราคาซ่อม':'ใบเสนอขายอะไหล่')+'</span>'+
    '<select onchange="QG.kind(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white"><option value="repair"'+(isRepair?' selected':'')+'>ประเภท: ซ่อม+อะไหล่</option><option value="parts"'+(isRepair?'':' selected')+'>ประเภท: อะไหล่อย่างเดียว</option></select>'+
    '<select id="qgStatusSel" onchange="QG.status(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white">'+['draft','sent','approved'].map(function(s){return '<option value="'+s+'"'+(d.status===s?' selected':'')+'>'+({draft:'ฉบับร่าง',sent:'ส่งสโตร์แล้ว',approved:'อนุมัติแล้ว'}[s])+'</option>'}).join('')+'</select>'+
-   '<span id="qgSaved" class="text-[10px] text-slate-400">'+(d.storeReq?'· ส่งสโตร์แล้ว '+h(d.storeReq):'')+'</span>'+
    '<div class="ml-auto flex flex-wrap items-center gap-1.5">'+adminChip()+
-    '<button onclick="QG.saveNow()" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>บันทึก</button>'+
     '<button id="qgPrintBtn" onclick="QG.printDoc()" title="'+(isApprovedDoc(d)?'พิมพ์ / บันทึก PDF':'ต้องได้รับการอนุมัติจากแอดมินก่อนพิมพ์')+'" class="px-3 py-2 rounded-xl text-xs font-bold '+(isApprovedDoc(d)?'bg-slate-900 hover:bg-slate-800 text-white':'bg-slate-100 text-slate-400 border border-slate-300')+'">'+(isApprovedDoc(d)?'<i class="fa-solid fa-print mr-1"></i>พิมพ์ / PDF':'<i class="fa-solid fa-lock mr-1"></i>พิมพ์ / PDF (รออนุมัติ)')+'</button>'+
     '<button onclick="QG.delCur()" class="px-2.5 py-2 rounded-xl bg-red-50 text-red-600 border border-red-200 text-xs"><i class="fa-solid fa-trash"></i></button>'+
    '</div>'+
@@ -11069,7 +11203,12 @@ function renderEditor(){
    '<div class="mt-5 grid grid-cols-1 sm:grid-cols-5 gap-3">'+
     signBlock(d)+
    '</div>'+
+   '<div id="qgSignSummary" class="mt-3">'+signatureSummaryHtml(d)+'</div>'+
    '<div class="mt-3 text-[10px] text-slate-400">ข้อมูลอ้างอิง: ลูกค้า/ที่อยู่/โทร จากชีต “ลูกค้า” (Excel) · รายการซ่อม/ทะเบียน/พขร. จากใบงานอู่ · อะไหล่/สต็อก/ราคา จากระบบสโตร์ (stk1) และคลังสำรอง Excel · ราคาที่แสดงเป็นราคาทุนจากระบบ แก้ไขได้ก่อนพิมพ์</div>'+
+   '<div class="mt-4 border-t border-slate-200 pt-3 flex flex-col md:flex-row md:items-center gap-3">'+
+    '<span id="qgSaved" role="status" aria-live="polite" class="min-w-0 break-words text-[10px] text-slate-400">'+(d.storeReq?'· ส่งสโตร์แล้ว '+h(d.storeReq):'')+'</span>'+
+    '<button onclick="QG.saveNow()" class="w-full md:w-auto md:ml-auto justify-center px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>บันทึก</button>'+
+   '</div>'+
    '</div>'+
    '<datalist id="qgCustDl">'+cust.map(function(c){return '<option value="'+h(c.n)+'">'+h(c.a)+'</option>'}).join('')+'</datalist>'+
    '<datalist id="qgCauseDl">'+laborDatalist()+'</datalist>'+
@@ -11093,7 +11232,15 @@ window.QG={render:render,newDoc:newDoc,openDoc:openDoc,back:back,del:del,delCur:
 customers();badge();
 try{if(!document.getElementById('viewQuote').classList.contains('hidden'))render()}catch(e){}
 window.addEventListener('storage',function(e){
- if(!e.key||e.key===KEY||e.key==='stk1'){idxAt=0;if(st.view==='list'||st.view==='summary')render();badge()}
+ if(!e.key||e.key===KEY||e.key==='stk1'){
+  idxAt=0;
+  if(st.view==='list'||st.view==='summary')render();
+  else if(e.key===KEY&&st.view==='editor'&&st.id){
+   var remote=getDoc(st.id),summary=document.getElementById('qgSignSummary');
+   if(remote&&summary)summary.innerHTML=signatureSummaryHtml(normDoc(remote));
+  }
+  badge();
+ }
 });
 })();
 <\/script>
@@ -11376,8 +11523,16 @@ function draw(){const sc=[...document.querySelectorAll('#m .tw')].map(x=>x.scrol
 function draw0(){
  const rqMeta=window.PGSParts?PGSParts.noticeMeta():{count:0};
  const rqHtml='<span style="display:flex;align-items:center;gap:6px">🧾 ใบเบิกจากอู่'+(rqMeta.count?'<span style="display:inline-flex;min-width:20px;height:20px;padding:0 6px;align-items:center;justify-content:center;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700">'+rqMeta.count+'</span>':'')+'</span>';
- $('nav').innerHTML=[['sum','📊 สรุป / ควรสั่งซื้อ'],['mm','📏 Min–Max'],['it','📦 สินค้า'],['gi','➖ เบิกออก (ตัดสต็อก)'],['gr','➕ รับเข้า'],['rq',rqHtml],['po','🚚 ใบสั่งซื้อ/แจ้งเตือน'],['cf','⚙️ ตั้งค่า'],['bk','💾 สำรอง/ส่งออก']].map(([k,t])=>`<button class="${T==k?'on':''}" onclick="T='${k}';hf={q:'',d1:'',d2:'',n:200};draw()">${t}</button>`).join('');
- $('m').innerHTML=(S.cfg.ok?'':'<div class="warn">⚠ ยอดยกมายังเป็นค่าประมาณจากข้อมูล ไม่ใช่ยอดนับจริง — รายการสั่งซื้อยังใช้ตัดสินใจจริงไม่ได้ จนกว่าจะแก้ "ยอดยกมา" ในหน้าสินค้าให้เป็นยอดนับจริง แล้วติ๊กยืนยันในหน้าตั้งค่า</div>')+(T=='po'?'':alBar())+V[T]()}
+ const qvCount=(window.SP&&typeof SP.pendingCount==='function'?SP.pendingCount():0)+(Number(window.pgsSignUnread)||0);
+ const qvHtml='<span style="display:flex;align-items:center;gap:6px">📄 ใบจัดซื้อ<span id="storeQuoteSignBadge" style="display:'+(qvCount?'inline-flex':'none')+';min-width:20px;height:20px;padding:0 6px;align-items:center;justify-content:center;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700">'+qvCount+'</span></span>';
+ $('nav').innerHTML=[['sum','📊 สรุป / ควรสั่งซื้อ'],['mm','📏 Min–Max'],['it','📦 สินค้า'],['gi','➖ เบิกออก (ตัดสต็อก)'],['gr','➕ รับเข้า'],['rq',rqHtml],['qv',qvHtml],['po','🚚 ใบสั่งซื้อ/แจ้งเตือน'],['cf','⚙️ ตั้งค่า'],['bk','💾 สำรอง/ส่งออก']].map(([k,t])=>`<button class="${T==k?'on':''}" onclick="T='${k}';hf={q:'',d1:'',d2:'',n:200};draw()">${t}</button>`).join('');
+ $('m').innerHTML=(S.cfg.ok?'':'<div class="warn">⚠ ยอดยกมายังเป็นค่าประมาณจากข้อมูล ไม่ใช่ยอดนับจริง — รายการสั่งซื้อยังใช้ตัดสินใจจริงไม่ได้ จนกว่าจะแก้ "ยอดยกมา" ในหน้าสินค้าให้เป็นยอดนับจริง แล้วติ๊กยืนยันในหน้าตั้งค่า</div>')+(T=='po'?'':alBar())+V[T]();refreshSignNotificationUI()}
+function refreshSignNotificationUI(){
+ const badge=$('storeQuoteSignBadge');
+ if(badge){const n=(window.SP&&typeof SP.pendingCount==='function'?SP.pendingCount():0)+(Number(window.pgsSignUnread)||0);badge.textContent=n;badge.style.display=n?'inline-flex':'none'}
+ const mount=$('pgsStoreSignCard');
+ if(mount)mount.innerHTML=signNotificationCard();
+}
 const POL={'ไม่มีเบิก':'ไม่มีการเบิกในช่วงประวัติ — ไม่คำนวณ EOQ/ROP','PGS':'คลังเก่า/อุปกรณ์ประจำรถ (ไม่มียอดคงเหลือในบัญชี) — ดูเฉพาะประวัติเบิก ไม่คำนวณ EOQ/ROP','ดีเซล':'บริหารแยก: แผนสั่งซื้อเฉพาะ ระดับบริการสูง',AA:'ควบคุมใกล้ชิด ROP/EOQ เช็คทุกสัปดาห์ บริการ 98% เจรจาราคา',AB:'ROP/EOQ ถ้าเบิกถี่พอ ของแพงเบิกน้อย → สั่งตามงาน/เก็บขั้นต่ำ',AC:'สั่งตามงาน เก็บ 1–2 หน่วย',BA:'ROP/EOQ บริการ 95% เช็ครายเดือน',BB:'Min–Max ตรวจรายเดือน',BC:'สั่งตามต้องการ เก็บขั้นต่ำ',CA:'สั่งทีละมาก ๆ Two-bin/Min–Max (งานเยอะ เงินน้อย)',CB:'Min–Max หรือ Two-bin ไม่ต้องใช้ EOQ',CC:'สั่งเมื่อหมด ไม่ต้องคำนวณ EOQ/ROP พิจารณายุบรหัส'};
 function segTbl(){const o={};rows.forEach(r=>{const s=o[r.seg]=o[r.seg]||{n:0,c:0,f:0};s.n++;s.c+=r.cs;s.f+=r.fr});const nx=rows.filter(r=>!r.x&&!r.it.g),tc=nx.reduce((a,r)=>a+r.cs,0)||1,tf=nx.reduce((a,r)=>a+r.fr,0)||1;
  return`<div class="card"><h3>ABC มูลค่า × ความถี่การเบิก <small>(อะไหล่ ไม่รวมดีเซล | อักษรแรก=เกรดมูลค่า ตัวที่สอง=เกรดความถี่ | เกณฑ์ปรับในหน้าตั้งค่า)</small></h3><div class="tw" style="max-height:none"><table><tr><th>กลุ่ม</th><th>SKU</th><th>% ต้นทุน</th><th>% ความถี่</th><th>นโยบายที่แนะนำ</th></tr>${Object.keys(POL).filter(k=>o[k]).map(k=>{const s=o[k],x=k=='ดีเซล';return`<tr><td><b>${k}</b></td><td class=n>${s.n}</td><td class=n>${x?'-':fm(100*s.c/tc,1)+'%'}</td><td class=n>${x?'-':fm(100*s.f/tf,1)+'%'}</td><td>${POL[k]}</td></tr>`}).join('')}</table></div><small>ใช้ EOQ/ROP เป็นหลักกับ AA, AB, BA — รหัสที่เบิกครั้งเดียวใน 3 เดือนข้อมูลยังบางเกินจะคำนวณให้แม่น</small></div>`}
@@ -11784,6 +11939,43 @@ function reqCard(r,withButtons){
     +'</div>';
 }
 
+function acknowledgeSignNotification(id){
+  const api=window.parent;
+  if(!api||typeof api.acknowledgeSignNotification!=='function')return alert('เชื่อมต่อระบบรับทราบไม่ได้ กรุณาลองใหม่');
+  return api.acknowledgeSignNotification(id);
+}
+function acknowledgeAllSignNotifications(){
+  const api=window.parent;
+  if(!api||typeof api.acknowledgeAllSignNotifications!=='function')return alert('เชื่อมต่อระบบรับทราบไม่ได้ กรุณาลองใหม่');
+  return api.acknowledgeAllSignNotifications();
+}
+function signNotificationCard(){
+  const items=(window.pgsSignNotifications||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const unread=items.filter(n=>!(n.acknowledged===true||Number(n.acknowledgedAt)>0)).length;
+  const roles=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
+  const rows=items.map(n=>{
+    const signers=Array.isArray(n.signers)?n.signers:[];
+    const signedKeys=new Set(signers.map(s=>s.role));
+    const signedCount=n.complete?5:Math.min(5,signers.length);
+    const missing=n.complete?[]:roles.filter(r=>!signedKeys.has(r[0])).map(r=>r[1]);
+    const done=n.acknowledged===true||Number(n.acknowledgedAt)>0;
+    const summary=n.complete||signedCount===5?'✅ ลงชื่อครบ 5/5 ตำแหน่งแล้ว':'✍️ เซ็นแล้ว '+signedCount+'/5 ตำแหน่ง'+(missing.length?' · รอ: '+missing.join(', '):'');
+    const latest=(n.roleLabel||'ผู้ลงชื่อ')+(n.signer?' ('+n.signer+')':'');
+    return '<div style="border:1px solid '+(done?'#dcdcdc':'#fcd34d')+';background:'+(done?'#fdfdfd':'#fffbeb')+';border-radius:8px;padding:9px 10px;margin-bottom:8px">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0;flex:1">'
+      +'<b>'+(n.kind==='unlock'?'🔓 ปลดล็อกอนุมัติ':'✍️ ลงชื่อ')+' · ใบ '+h(n.docNo||n.jobId||n.docId||'-')+'</b>'
+      +'<div style="font-size:12px;color:#555;margin-top:2px">'+(n.createdAt?stamp(n.createdAt):'-')+' · ผู้ลงชื่อ/อนุมัติล่าสุด: <b>'+h(latest)+'</b></div>'
+      +'<div style="font-size:12px;font-weight:700;color:'+(n.complete?'#047857':'#92400e')+';margin-top:3px">'+h(summary)+'</div>'
+      +(signers.length?'<div style="font-size:11px;color:#475569;margin-top:2px">เซ็นแล้ว: '+signers.map(s=>h(s.label||s.role)+' ('+h(s.name||'-')+')').join(' · ')+'</div>':'')
+      +'</div>'
+      +(done?'<span style="font-size:12px;color:#047857;font-weight:700">✓ รับทราบแล้ว</span>':'<button class="b" style="white-space:nowrap" onclick="PGSParts.acknowledgeSignNotification(\''+h(n.id||'')+'\')">✓ รับทราบแล้ว</button>')
+      +'</div></div>';
+  }).join('');
+  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ <small>('+(unread?unread+' ยังไม่รับทราบ · ':'')+items.length+' รายการ)</small></h3>'
+    +'<button class="b" '+(unread?'':'disabled')+' onclick="PGSParts.acknowledgeAllSignNotifications()">รับทราบทั้งหมด</button></div>'
+    +(rows||'<p>ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติใบจัดซื้อ</p>')+'</div>';
+}
+
 function storeView(){
   const reqs=vis(state.requests).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const pend=reqs.filter(r=>r.status==='pending');
@@ -11832,7 +12024,7 @@ function storeView(){
     +(sent.length?sent.map(n=>'<div style="border-bottom:1px dashed #e3e3e3;padding:6px 0;font-size:13px"><b>'+(n.kind==='ready'?'✅ พร้อมรับ':'📦 ของกำลังมา')+'</b> · '+stamp(n.createdAt)+(n.eta?' · ETA '+dt(n.eta):'')+'<div style="color:#444">'+h(n.note||'')+'</div></div>').join(''):'<p>—</p>')
     +'</div>';
   const doneCard='<div class="card"><h3>ประวัติใบเบิกที่จัดการแล้ว</h3>'+(done.length?done.map(r=>reqCard(r,false)).join(''):'<p>—</p>')+'</div>';
-  return cfgCard+apCard+imgSyncCard()+pendCard+poCard+sentCard+doneCard;
+  return cfgCard+apCard+imgSyncCard()+pendCard+poCard+'<div id="pgsStoreSignCard"></div>'+sentCard+doneCard;
 }
 
 function updateFloat(){
@@ -12133,7 +12325,9 @@ window.addEventListener('focus',function(){imgAsk();imgPoll(false)});
 
 V.rq=storeView;
 window.pgsNotifyPO=notifyPO;
-window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice};
+function setSignNotificationCount(count){window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
+function setSignNotifications(items,count){window.pgsSignNotifications=Array.isArray(items)?items:[];window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
+window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -12171,7 +12365,7 @@ var CUST=[
  {n:'พยัคฆ์ค้าสากล บจก.',a:'141 หมู่ 25 ต.รอบเวียง อ.เมือง จ.เชียงราย 57000',p:'098-6169393'}
 ];
 var X=e,N=function(v,d){return num(v).toLocaleString('th-TH',{maximumFractionDigits:d==null?2:d})},D=dd;
-var mode='list',curId='',q='',msgText='';
+var mode='list',curId='',q='',msgText='',signNotifyTimers={};
 
 function readQ(){try{var o=JSON.parse(localStorage.getItem(KEY)||'{}');if(!o||typeof o!=='object')o={};o.docs=o.docs||{};return o}catch(err){return {docs:{}}}}
 function allDocs(){var o=readQ(),r=[];Object.keys(o.docs).forEach(function(k){var d=o.docs[k];if(d&&d.id)r.push(d)});r.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});return r}
@@ -12225,6 +12419,37 @@ function shortCount(d,sm){
  return n;
 }
 function pendingCount(){return allDocs().filter(function(d){return d.status!=='approved'}).length}
+var SIGN_ROLES=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
+function signatureInfo(d){
+ var signed=[],missing=[],latest=null;
+ SIGN_ROLES.forEach(function(role){
+  var name=String((d.sign||{})[role[0]]||'').trim(),meta=((d.signMeta||{})[role[0]])||{};
+  if(role[0]==='customer'&&d.source==='store'&&!meta.at&&name===String((d.customer||{}).name||'').trim())name='';
+  if(!name){missing.push(role[1]);return}
+  signed.push({key:role[0],label:role[1],name:name});
+  var at=Number(meta.at)||0;
+  if(!latest||at>(Number(latest.at)||0)||(!at&&!latest.at))latest={key:role[0],label:role[1],name:String(meta.name||name),at:at};
+ });
+ return {signed:signed,missing:missing,latest:latest};
+}
+function signatureSummaryHtml(d){
+ var info=signatureInfo(d),status=info.missing.length
+  ?'✍️ เซ็นแล้ว '+info.signed.length+'/5: '+(info.signed.map(function(s){return s.label+' ('+s.name+')'}).join(', ')||'—')+' | รอ: '+info.missing.join(', ')
+  :'✅ ลงชื่อครบ 5/5 ตำแหน่งแล้ว';
+ var names=info.missing.length?'':'<div style="margin-top:3px;font-size:10px;color:#047857">'+info.signed.map(function(s){return X(s.label)+' ('+X(s.name)+')'}).join(' · ')+'</div>';
+ var latest=info.latest?'<div style="margin-top:3px;font-size:10px;color:#475569">ผู้ลงชื่อคนล่าสุด: <b>'+X(info.latest.label)+' ('+X(info.latest.name)+')</b></div>':'';
+ return '<div style="border:1px solid '+(info.missing.length?'#fde68a':'#a7f3d0')+';background:'+(info.missing.length?'#fffbeb':'#ecfdf5')+';color:'+(info.missing.length?'#92400e':'#065f46')+';border-radius:8px;padding:7px 9px;font-size:11px;line-height:1.5" aria-live="polite"><div style="font-weight:700">'+X(status)+'</div>'+names+latest+'</div>';
+}
+function publishSignEvent(d,role,signer){
+ var info=signatureInfo(d),parentApi=window.parent;
+ if(!parentApi||typeof parentApi.publishSignNotification!=='function')return;
+ var payload={kind:'sign',docId:d.id,docNo:d.no||d.id,jobId:d.jobId||'',role:role,signer:String(signer||'').trim(),
+  source:'store',complete:info.signed.length===SIGN_ROLES.length,
+  signers:info.signed.map(function(s){return {role:s.key,label:s.label,name:s.name}})};
+ Promise.resolve(parentApi.publishSignNotification(payload)).then(function(ok){
+  if(!ok)console.error('บันทึกการแจ้งเตือนลายเซ็นไม่สำเร็จ',payload.docNo);
+ }).catch(function(error){console.error('บันทึกการแจ้งเตือนลายเซ็นไม่สำเร็จ',error)});
+}
 
 /* ---------- state actions ---------- */
 function go(){draw()}
@@ -12248,7 +12473,7 @@ function newDoc(){
   jobId:'',headPlate:'',trailerPlate:'',driver:'',odometer:'',
   checkInDate:'',checkInTime:'',checkOutDate:'',checkOutTime:'',appointDate:'',appointTime:'',dueDate:'',dueTime:'',
   reported:[],labor:[],parts:[],note:'',status:'draft',
-  sign:{issuer:'',mechanic:'',store:'',manager:'',customer:c.n},
+  sign:{issuer:'',mechanic:'',store:'',manager:'',customer:''},
   createdAt:Date.now(),updatedAt:Date.now()};
  writeDoc(doc,true);curId=id;mode='edit';msgText='สร้างใบเสนอขายอะไหล่ '+id;draw();
 }
@@ -12268,11 +12493,28 @@ function field(f,v){
 }
 function customer(name){
  var d=cur();if(!d)return;var c=customers().find(function(x){return x.n===name});
- d.customer.name=name;d.sign.customer=name;
+ d.customer.name=name;
  if(c){d.customer.address=c.a;d.customer.phone=c.p}
  writeDoc(d,true);msgText='';draw();
 }
-function sign(k,v){var d=cur();if(!d)return;d.sign[k]=v;writeDoc(d,true)}
+function sign(k,v){
+ var d=cur();if(!d)return;
+ var previous=String(d.sign[k]||''),next=String(v||''),timerKey=d.id+':'+k,meta=d.signMeta||(d.signMeta={});
+ d.sign[k]=v;
+ if(previous!==next&&next.trim())meta[k]={by:'ผู้ลงชื่อ',name:next.trim(),at:Date.now()};
+ writeDoc(d,true);
+ if(!next.trim()){
+  if(signNotifyTimers[timerKey]){clearTimeout(signNotifyTimers[timerKey]);delete signNotifyTimers[timerKey]}
+ }else if(previous!==next||signNotifyTimers[timerKey]){
+  if(signNotifyTimers[timerKey])clearTimeout(signNotifyTimers[timerKey]);
+  signNotifyTimers[timerKey]=setTimeout(function(){
+   delete signNotifyTimers[timerKey];
+   var latestDoc=getDoc(d.id),latestName=String((latestDoc&&latestDoc.sign&&latestDoc.sign[k])||'').trim();
+   if(latestDoc&&latestName)publishSignEvent(norm(latestDoc),k,latestName);
+  },900);
+ }
+ var summary=document.getElementById('spSignSummary');if(summary)summary.innerHTML=signatureSummaryHtml(d);
+}
 function status(v){var d=cur();if(!d)return;d.status=v;writeDoc(d,true);draw()}
 function approveAll(){
  var d=cur();if(!d)return;
@@ -12387,6 +12629,7 @@ function listView(){
    '</div>'+
    '<div style="margin-top:5px;font-weight:700;color:#0f172a">'+X((d.customer||{}).name||'-')+'</div>'+
    '<div style="font-size:11px;color:#64748b">'+(d.headPlate?'รถ '+X(d.headPlate)+(d.trailerPlate?' + '+X(d.trailerPlate):''):'— ไม่ระบุรถ')+' · '+D(d.date)+' · อะไหล่ '+(d.parts||[]).length+' รายการ'+(d.kind==='parts'?'':' · ค่าแรง '+(d.labor||[]).length+' รายการ')+'</div>'+
+   '<div style="margin-top:7px">'+signatureSummaryHtml(d)+'</div>'+
    '<div style="margin-top:4px;font-size:12px;font-weight:700;color:#15803d">รวม '+N(t.grand)+' ฿'+(t.rej?' <span style="color:#dc2626">(ไม่อนุมัติ '+N(t.rej)+' ฿)</span>':'')+(sc?' <span style="color:#b45309;font-size:11px">· อะไหล่ไม่พอ '+sc+' รายการ</span>':'')+'</div>'+
   '</div>'
  }).join('');
@@ -12445,6 +12688,7 @@ function editView(){
    '<label style="font-size:11px;font-weight:700;color:#475569">เลขใบงาน<input value="'+X(d.jobId||'')+'" oninput="SP.field(\'jobId\',this.value)" style="width:100%"></label>'+
   '</div>'+
   '<div style="font-size:11px;color:#64748b;margin-top:4px">'+X(d.customer.address||'-')+'</div>'+
+  '<div id="spSignSummary" style="margin-top:10px">'+signatureSummaryHtml(d)+'</div>'+
   (isRepair&&repRows?'<h4 style="margin:12px 0 4px;font-size:12.5px">1) รายการแจ้งซ่อม (จากอู่)</h4><div class="tw" style="max-height:none"><table><tr><th style="width:34px">ที่</th><th>รายการ</th><th style="width:56px">อนุมัติ</th></tr>'+repRows+'</table></div>':'')+
   (isRepair&&labRows?'<h4 style="margin:12px 0 4px;font-size:12.5px">2) รายการแก้ไข / ค่าแรง (จากอู่)</h4><div class="tw" style="max-height:none"><table><tr><th style="width:34px">ที่</th><th>รายการ</th><th>ช.ม.</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>ราคา</th><th>อนุมัติ</th></tr>'+labRows+'</table></div>':'')+
   '<h4 style="margin:12px 0 4px;font-size:12.5px">'+(isRepair?'3':'1')+') รายการอะไหล่ <small style="font-weight:400;color:#64748b">— แก้รหัส/ราคา/จำนวนได้ · สต็อกอัปเดตจากระบบสโตร์</small></h4>'+
@@ -12453,8 +12697,10 @@ function editView(){
   '<div class="f" style="margin-top:6px"><label style="flex:1">เพิ่มอะไหล่ (รหัส/ชื่อจากสโตร์)<input id="spAdd" list="spPartDl" onkeydown="if(event.key===\'Enter\'){event.preventDefault();SP.addPart()}" placeholder="พิมพ์รหัส/ชื่อ แล้วเลือกจากรายการ"></label><button class="b" onclick="SP.addPart()">+ เพิ่ม</button></div>'+
   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px">'+
    '<div><label style="font-size:11px;font-weight:700;color:#475569">หมายเหตุ</label><textarea oninput="SP.field(\'note\',this.value)" rows="4" style="width:100%;font:inherit">'+X(d.note||'')+'</textarea>'+
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">'+
-     '<label style="font-size:10.5px;font-weight:700;color:#64748b">ผู้ออกเอกสาร/สโตร์<input value="'+X(d.sign.issuer)+'" oninput="SP.sign(\'issuer\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:8px">'+
+     '<label style="font-size:10.5px;font-weight:700;color:#64748b">ผู้ออกเอกสาร<input value="'+X(d.sign.issuer)+'" oninput="SP.sign(\'issuer\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
+     '<label style="font-size:10.5px;font-weight:700;color:#64748b">ช่าง/ผู้ประเมิน<input value="'+X(d.sign.mechanic)+'" oninput="SP.sign(\'mechanic\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
+     '<label style="font-size:10.5px;font-weight:700;color:#64748b">ฝ่ายสต็อก/สโตร์<input value="'+X(d.sign.store)+'" oninput="SP.sign(\'store\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
      '<label style="font-size:10.5px;font-weight:700;color:#64748b">ผู้จัดการ<input value="'+X(d.sign.manager)+'" oninput="SP.sign(\'manager\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
      '<label style="font-size:10.5px;font-weight:700;color:#64748b">ผู้อนุมัติ/ลูกค้า<input value="'+X(d.sign.customer)+'" oninput="SP.sign(\'customer\',this.value)" style="width:100%;border:none;border-bottom:1px solid #94a3b8;background:transparent"></label>'+
     '</div>'+
@@ -12474,11 +12720,18 @@ function openPrint(id){var keep=curId,km=mode;curId=id;mode='edit';printDoc();cu
 function delDoc(id){var d=getDoc(id);if(!d)return;if(!confirm('ลบใบเสนอราคา '+d.no+' ?'))return;var o=readQ();delete o.docs[id];try{localStorage.setItem(KEY,JSON.stringify(o))}catch(err){}if(curId===id){mode='list';curId=''}draw()}
 function badge(){try{var n=pendingCount();return n?' ('+n+')':''}catch(e2){return ''}}
 
-window.SP={open:open,back:back,filter:setFilter,newDoc:newDoc,del:del,delDoc:delDoc,field:field,customer:customer,sign:sign,status:status,approveAll:approveAll,part:part,pname:pname,appr:appr,delPart:delPart,map:map,addPart:addPart,print:printDoc,openPrint:openPrint,badge:badge,view:view};
+window.SP={open:open,back:back,filter:setFilter,newDoc:newDoc,del:del,delDoc:delDoc,field:field,customer:customer,sign:sign,status:status,approveAll:approveAll,part:part,pname:pname,appr:appr,delPart:delPart,map:map,addPart:addPart,print:printDoc,openPrint:openPrint,badge:badge,pendingCount:pendingCount,view:view};
+window.goQuote=function(id){mode='list';curId='';draw();if(id)open(id)};
 try{V.qv=function(){return view()}}catch(e2){}
 try{draw()}catch(e2){}
 window.addEventListener('storage',function(ev){
- if(ev&&(ev.key===KEY||ev.key===CKEY)){if(mode==='list'&&typeof T!=='undefined'&&T==='qv')draw()}
+ if(ev&&(ev.key===KEY||ev.key===CKEY)){
+  if(mode==='list'&&typeof T!=='undefined'&&T==='qv')draw();
+  else if(ev.key===KEY&&mode==='edit'&&curId){
+   var remote=getDoc(curId),summary=document.getElementById('spSignSummary');
+   if(remote&&summary)summary.innerHTML=signatureSummaryHtml(norm(remote));
+  }
+ }
 });
 })();
 <\/script>
@@ -12488,7 +12741,7 @@ window.addEventListener('storage',function(ev){
 <script>
 'use strict';
 var BUS_KEY='pgs_parts_bus_v1',CFG_KEY='pgs_bridge_cfg_v1',TAB_KEY='pgs_suite_tab_v1',DEF={room:'GARAGE-18W',relay:true};
-var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,toastT=null;
+var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,toastT=null,signNotifications=[],signUnread=0,signGarageUnread=0,signStoreUnread=0;
 
 function $(id){return document.getElementById(id)}
 function rd(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
@@ -12497,6 +12750,26 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function clip(s,n){s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s}
 function fmtDay(s){if(!s)return '-';var a=String(s).slice(0,10).split('-');return a.length===3?(+a[2]+'/'+a[1]+'/'+(+a[0]+543)):s}
 function timeAgo(ts){var m=Math.max(0,Math.round((Date.now()-(+ts||0))/60000));if(m<1)return 'เมื่อสักครู่';if(m<60)return m+' นาทีที่แล้ว';var h=Math.floor(m/60);if(h<24)return h+' ชม.ที่แล้ว';return Math.floor(h/24)+' วันที่แล้ว'}
+function signAcknowledged(n){return !!(n&&(n.acknowledged===true||Number(n.acknowledgedAt)>0))}
+function recomputeSignUnread(){
+  signUnread=0;signGarageUnread=0;signStoreUnread=0;
+  signNotifications.forEach(function(n){
+    if(signAcknowledged(n))return;
+    signUnread++;
+    signGarageUnread++;
+    signStoreUnread++;
+  });
+}
+function markSignRead(id){
+  if(typeof window.acknowledgeSignNotification==='function')return window.acknowledgeSignNotification(id);
+  toast('ระบบแจ้งเตือนลายเซ็นยังไม่พร้อม กรุณาลองใหม่');
+  return Promise.resolve(false);
+}
+function markAllSignRead(){
+  if(typeof window.acknowledgeAllSignNotifications==='function')return window.acknowledgeAllSignNotifications();
+  toast('ระบบแจ้งเตือนลายเซ็นยังไม่พร้อม กรุณาลองใหม่');
+  return Promise.resolve(false);
+}
 
 /* ไฟล์นี้ฝังโค้ดทั้งสองโมดูลไว้ในแท็ก <script type="text/plain"> ด้านล่าง */
 function overlay(key){return key==='garage'?$('loadGarage'):key==='store'?$('loadStore'):$('loadPurchase')}
@@ -12540,6 +12813,7 @@ function ensure(key){
 }
 function loaded(key){
   var ov=overlay(key);if(ov)ov.classList.remove('on');
+  updateBadges(false);
 }
 function switchTab(key){
   if(key!=='store'&&key!=='purchase')key='garage';
@@ -12574,8 +12848,11 @@ function setQuoteBadge(){
 }
 function updateBadges(notify){
   var st=readState(),p=st.reqs.length,u=st.notes.length,sn=st.storeNotes.length,tot=p+u;
-  setCnt('cntStore',p+sn);setCnt('cntGarage',u);
-  var bb=$('bellBadge');bb.textContent=tot;bb.classList.toggle('hidden',!tot);
+  setCnt('cntStore',p+sn+signStoreUnread);setCnt('cntGarage',u+signGarageUnread);
+  setCnt('sbJobsBadge',u+signGarageUnread);
+  try{var gw=frames.garage&&frames.garage.contentWindow;if(gw&&gw.PGSParts&&gw.PGSParts.setSignNotifications)gw.PGSParts.setSignNotifications(signNotifications,signGarageUnread)}catch(e){}
+  try{var sw=frames.store&&frames.store.contentWindow;if(sw&&sw.PGSParts&&sw.PGSParts.setSignNotifications)sw.PGSParts.setSignNotifications(signNotifications,signStoreUnread)}catch(e){}
+  var bb=$('bellBadge');bb.textContent=tot+signUnread;bb.classList.toggle('hidden',!(tot+signUnread));
   var up=+st.bus.updatedAt||0;
   $('syncTxt').textContent=up?('ซิงก์ '+new Date(up).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})):'ยังไม่ซิงก์';
   $('syncDot').classList.toggle('ok',!!(up&&Date.now()-up<12*60000));
@@ -12589,8 +12866,15 @@ function updateBadges(notify){
 }
 function renderDrawer(st){
   st=st||readState();
-  $('dsum').innerHTML='<span class="pill p">ใบเบิกจากอู่ <b>'+st.reqs.length+'</b></span><span class="pill g">แจ้งเตือนถึงอู่ <b>'+st.notes.length+'</b></span>'+((st.storeNotes||[]).length?'<span class="pill g">อนุมัติถึงสโตร์ <b>'+st.storeNotes.length+'</b></span>':'')+((st.noteHist||[]).length?'<span class="pill">ประวัติ <b>'+st.noteHist.length+'</b></span>':'');
+  $('dsum').innerHTML='<span class="pill p">ใบเบิกจากอู่ <b>'+st.reqs.length+'</b></span><span class="pill g">แจ้งเตือนถึงอู่ <b>'+st.notes.length+'</b></span>'+((st.storeNotes||[]).length?'<span class="pill g">อนุมัติถึงสโตร์ <b>'+st.storeNotes.length+'</b></span>':'')+(signUnread?'<span class="pill g">ลายเซ็นจัดซื้อ <b>'+signUnread+'</b></span>':'')+((st.noteHist||[]).length?'<span class="pill">ประวัติ <b>'+st.noteHist.length+'</b></span>':'');
   var rows=[];
+  if(signNotifications.length){
+    rows.push('<div class="dsec">แจ้งเตือนสถานะลายเซ็นจัดซื้อ</div>');
+    signNotifications.forEach(function(n){
+      var isRead=signAcknowledged(n);
+      rows.push('<button class="item'+(isRead?' hist':'')+'" data-sign-doc="'+esc(n.docId||'')+'" data-sign-id="'+esc(n.id||'')+'"><span class="tag t-note">'+(isRead?'อ่านแล้ว':'ลายเซ็น')+'</span><span class="it"><b>'+esc(n.message||'มีการเปลี่ยนแปลงลายเซ็น')+'</b><small>'+esc(n.docNo||n.jobId||'-')+' · '+esc(n.roleLabel||'')+(n.signer?' · '+esc(n.signer):'')+' · '+(n.createdAt?timeAgo(n.createdAt):'')+'</small></span><span class="go">เปิดใบ ›</span></button>');
+    });
+  }
   st.reqs.forEach(function(r){
     rows.push('<button class="item" onclick="jump(\'req\',\''+esc(r.id)+'\')"><span class="tag t-req">ใบเบิก</span><span class="it"><b>'+esc(r.id)+(r.plate?' · รถ '+esc(r.plate):'')+'</b><small>'+((r.lines||[]).length)+' รายการ · '+(r.createdAt?timeAgo(r.createdAt):'')+(r.urgency?' · '+esc(r.urgency):'')+'</small></span><span class="go">ไปสโตร์ ›</span></button>');
   });
@@ -12609,6 +12893,9 @@ function renderDrawer(st){
     });
   }
   $('dbody').innerHTML=rows.length?rows.join(''):'<div class="empty">ยังไม่มีรายการค้าง — ทุกอย่างเรียบร้อย ✅</div>';
+  $('dbody').querySelectorAll('[data-sign-doc]').forEach(function(button){
+    button.addEventListener('click',function(){jumpSign(this.getAttribute('data-sign-doc')||'',this.getAttribute('data-sign-id')||'')});
+  });
 }
 function toggleDrawer(force){
   var on=typeof force==='boolean'?force:!$('drawer').classList.contains('on');
@@ -12622,7 +12909,13 @@ function jump(kind,id){
   if(kind==='req'||kind==='ap'){
     switchTab('store');
     setTimeout(function(){
-      try{var w=frames.store&&frames.store.contentWindow;if(w&&w.PGSParts)w.PGSParts.goRq()}catch(e){}
+      try{
+        var w=frames.store&&frames.store.contentWindow;
+        if(w&&w.PGSParts){
+          if(kind==='ap'){w.PGSParts.ackNotice(id);if(w.goQuote)w.goQuote();else w.PGSParts.goRq()}
+          else w.PGSParts.goRq();
+        }
+      }catch(e){}
     },350);
   }else{
     switchTab('garage');
@@ -12638,10 +12931,37 @@ function jump(kind,id){
     },350);
   }
 }
+function jumpSign(docId,notificationId){
+  var item=signNotifications.find(function(n){return n.id===notificationId});
+  markSignRead(notificationId);
+  toggleDrawer(false);
+  var audiences=item&&Array.isArray(item.audiences)?item.audiences:[];
+  var target=audiences.length===2
+    ?(item&&item.source==='garage'?'store':'garage')
+    :(audiences.indexOf('store')!==-1?'store':'garage');
+  if(target==='store'){
+    switchTab('store');
+    setTimeout(function(){
+      try{var w=frames.store&&frames.store.contentWindow;if(w&&w.goQuote)w.goQuote(docId)}catch(e){}
+      updateBadges(false);
+    },350);
+  }else{
+    switchTab('garage');
+    setTimeout(function(){
+      try{
+        var w=frames.garage&&frames.garage.contentWindow;
+        if(w&&w.switchMainTab)w.switchMainTab('quote');
+        if(w&&w.QG&&docId)w.QG.openDoc(docId);
+      }catch(e){}
+      updateBadges(false);
+    },350);
+  }
+}
 function closeAnd(tab){toggleDrawer(false);switchTab(tab)}
 function markAllRead(){
+  var signAck=markAllSignRead();
   try{var w=frames.garage&&frames.garage.contentWindow;if(w&&w.PGSParts)w.PGSParts.markAllRead()}catch(e){}
-  setTimeout(function(){updateBadges(false);renderDrawer()},300);
+  Promise.resolve(signAck).then(function(){updateBadges(false);renderDrawer()});
 }
 function syncAll(){
   try{var g=frames.garage&&frames.garage.contentWindow;if(g&&g.PGSParts)g.PGSParts.syncNow()}catch(e){}
@@ -12970,8 +13290,8 @@ window.addEventListener('storage',function(){if(pane.classList.contains('on'))re
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { EmailAuthProvider, getAuth, getIdTokenResult, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getDatabase, onDisconnect, onValue, push, ref, remove, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { EmailAuthProvider, browserLocalPersistence, getAuth, getIdTokenResult, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getDatabase, onDisconnect, onValue, push, query, limitToLast, ref, remove, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
@@ -12987,6 +13307,7 @@ const firebaseConfig = {
 const LOG_PATH = "garage18w/access_logs";
 const ERP_PATH = "garage18w/erp_data";
 const ONLINE_USERS_PATH = "garage18w/online_users";
+const SIGN_NOTIFICATIONS_PATH = "garage18w/sign_notifications";
 const form = document.getElementById("authForm");
 const submitButton = document.getElementById("authSubmit");
 const resetPasswordButton = document.getElementById("authResetPassword");
@@ -12997,6 +13318,7 @@ const passwordInput = document.getElementById("authPassword");
 const historyModal = document.getElementById("authHistory");
 let auth = null;
 let db = null;
+let authPersistenceReady = null;
 let firebaseAdminClaim = false;
 const ADMIN_EMAILS = new Set(["adminpy@pyt.com"]);
 window.isCurrentFirebaseAdmin = function () {
@@ -13014,12 +13336,15 @@ let onlineExpiryTimer = null;
 let onlineServerTimeOffset = 0;
 let onlinePageHidden = false;
 let stopErpListener = null;
+let stopSignNotificationListener = null;
 let erpScanTimer = null;
 let erpSyncReady = false;
 let erpRemoteState = new Map();
 let erpLocalState = new Map();
 let erpRetryAt = new Map();
 const erpWriterId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const signWriterId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const signNotificationIds = new Set();
 
 function isErpStorageKey(key) {
   return !!key && key.indexOf("pgs_presence_") !== 0 && key.indexOf("firebase:") !== 0;
@@ -13436,6 +13761,221 @@ async function recordAction(actionText, emailOverride) {
 }
 window.recordAction = recordAction;
 
+function signRoleLabel(role) {
+  const labels = {
+    issuer: "ผู้ออกเอกสาร",
+    mechanic: "ช่าง/ผู้ประเมิน",
+    store: "ฝ่ายสต็อก/สโตร์",
+    manager: "ผู้จัดการอู่",
+    customer: "ผู้อนุมัติซ่อม/ลูกค้า"
+  };
+  return labels[role] || "ผู้ลงชื่อ";
+}
+
+function signNotificationRoom() {
+  try {
+    const config = JSON.parse(localStorage.getItem("pgs_bridge_cfg_v1") || "null");
+    return String(config && config.room || "GARAGE-18W");
+  } catch (error) {
+    return "GARAGE-18W";
+  }
+}
+
+function signNotificationMessage(payload) {
+  const docNo = String(payload.docNo || payload.jobId || payload.docId || "-");
+  if (payload.kind === "unlock") {
+    return "🔓 [แจ้งอู่ & สโตร์] ใบงาน " + docNo + " ปลดล็อกช่องผู้อนุมัติเพื่อรอลงชื่อโดย " + String(payload.signer || "แอดมิน");
+  }
+  if (payload.complete) {
+    return "✅ [แจ้งอู่ & สโตร์] ใบงาน " + docNo + " ลงชื่อครบ 5/5 ตำแหน่งแล้ว";
+  }
+  if (payload.role === "store" || payload.role === "customer" || payload.source === "store") {
+    return "🔧 [แจ้งงานอู่] ใบงาน " + docNo + " ฝ่ายสโตร์/ผู้อนุมัติลงชื่อแล้ว";
+  }
+  return "📦 [แจ้งสโตร์] ใบงาน " + docNo + " ฝั่งอู่ลงชื่อแล้ว รอสโตร์ตรวจสอบ";
+}
+
+function reportSignNotificationError(error) {
+  console.error("Firebase sign notification operation failed", error);
+  const status = document.getElementById("authSyncStatus");
+  status.textContent = "ซิงก์แจ้งเตือนลายเซ็นไม่สำเร็จ";
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
+  if (typeof window.toast === "function") window.toast("บันทึกแจ้งเตือนลายเซ็นไม่สำเร็จ");
+}
+
+window.publishSignNotification = async function (payload) {
+  if (!db || !auth || !auth.currentUser) {
+    const error = new Error("ต้องเข้าสู่ระบบก่อนซิงก์แจ้งเตือนลายเซ็น");
+    error.code = "auth/no-current-user";
+    reportSignNotificationError(error);
+    return false;
+  }
+  if (!payload || !payload.docId || (payload.kind !== "unlock" && !["issuer", "mechanic", "store", "manager", "customer"].includes(payload.role))) {
+    const error = new Error("ข้อมูลแจ้งเตือนลายเซ็นไม่ครบหรือไม่ถูกต้อง");
+    reportSignNotificationError(error);
+    return false;
+  }
+  const user = auth.currentUser;
+  const message = signNotificationMessage(payload);
+  const room = signNotificationRoom();
+  const audiences = payload.kind === "unlock" || payload.complete === true
+    ? ["garage", "store"]
+    : (payload.role === "store" || payload.role === "customer" || payload.source === "store" ? ["garage"] : ["store"]);
+  const notification = {
+    kind: payload.kind === "unlock" ? "unlock" : "sign",
+    docId: String(payload.docId),
+    docNo: String(payload.docNo || payload.jobId || payload.docId),
+    jobId: String(payload.jobId || ""),
+    role: String(payload.role || ""),
+    roleLabel: signRoleLabel(payload.role),
+    signer: String(payload.signer || ""),
+    signers: Array.isArray(payload.signers) ? payload.signers.slice(0, 5) : [],
+    complete: payload.kind !== "unlock" && payload.complete === true,
+    source: payload.source === "store" ? "store" : "garage",
+    audiences: audiences,
+    message: message,
+    room: room,
+    acknowledged: false,
+    actorUid: user.uid,
+    actorEmail: user.email || "",
+    writerId: signWriterId,
+    createdAt: Date.now(),
+    timestamp: serverTimestamp()
+  };
+  const action = (payload.kind === "unlock" ? "ปลดล็อกอนุมัติ" : "ลงชื่อ") + "ใบจัดซื้อ " + notification.docNo + " · " + notification.roleLabel + (notification.signer ? " (" + notification.signer + ")" : "");
+  try {
+    const logRef = push(ref(db, LOG_PATH));
+    const notificationRef = push(ref(db, SIGN_NOTIFICATIONS_PATH));
+    await Promise.all([
+      set(notificationRef, notification),
+      set(logRef, {
+        email: user.email || "",
+        uid: user.uid,
+        dateTimeThai: dateTimeThai(),
+        action: action,
+        timestamp: serverTimestamp()
+      })
+    ]);
+    if (typeof window.toast === "function") window.toast(message);
+    return true;
+  } catch (error) {
+    reportSignNotificationError(error);
+    return false;
+  }
+};
+
+window.acknowledgeSignNotification = async function (notificationId) {
+  const user = auth && auth.currentUser;
+  const notification = signNotifications.find(function (item) { return item.id === String(notificationId || ""); });
+  if (!db || !user) {
+    const error = new Error("ต้องเข้าสู่ระบบก่อนรับทราบแจ้งเตือนลายเซ็น");
+    error.code = "auth/no-current-user";
+    reportSignNotificationError(error);
+    return false;
+  }
+  if (!notification) {
+    const error = new Error("ไม่พบรายการแจ้งเตือนลายเซ็นที่ต้องการรับทราบ");
+    reportSignNotificationError(error);
+    return false;
+  }
+  if (signAcknowledged(notification)) return true;
+  const acknowledgedAt = Date.now();
+  try {
+    await update(ref(db, SIGN_NOTIFICATIONS_PATH + "/" + notification.id), {
+      acknowledged: true,
+      acknowledgedAt: acknowledgedAt,
+      acknowledgedBy: user.email || "",
+      acknowledgedUid: user.uid
+    });
+    Object.assign(notification, {
+      acknowledged: true,
+      acknowledgedAt: acknowledgedAt,
+      acknowledgedBy: user.email || "",
+      acknowledgedUid: user.uid
+    });
+    recomputeSignUnread();
+    updateBadges(false);
+    return true;
+  } catch (error) {
+    reportSignNotificationError(error);
+    return false;
+  }
+};
+
+window.acknowledgeAllSignNotifications = async function () {
+  const user = auth && auth.currentUser;
+  if (!db || !user) {
+    const error = new Error("ต้องเข้าสู่ระบบก่อนรับทราบแจ้งเตือนลายเซ็น");
+    error.code = "auth/no-current-user";
+    reportSignNotificationError(error);
+    return false;
+  }
+  const pending = signNotifications.filter(function (item) { return !signAcknowledged(item) && item.id; });
+  if (!pending.length) return true;
+  const acknowledgedAt = Date.now();
+  const changes = {};
+  pending.forEach(function (item) {
+    changes[item.id + "/acknowledged"] = true;
+    changes[item.id + "/acknowledgedAt"] = acknowledgedAt;
+    changes[item.id + "/acknowledgedBy"] = user.email || "";
+    changes[item.id + "/acknowledgedUid"] = user.uid;
+  });
+  try {
+    await update(ref(db, SIGN_NOTIFICATIONS_PATH), changes);
+    pending.forEach(function (item) {
+      Object.assign(item, {
+        acknowledged: true,
+        acknowledgedAt: acknowledgedAt,
+        acknowledgedBy: user.email || "",
+        acknowledgedUid: user.uid
+      });
+    });
+    recomputeSignUnread();
+    updateBadges(false);
+    return true;
+  } catch (error) {
+    reportSignNotificationError(error);
+    return false;
+  }
+};
+
+function stopSignNotificationSync() {
+  if (stopSignNotificationListener) {
+    stopSignNotificationListener();
+    stopSignNotificationListener = null;
+  }
+  signNotificationIds.clear();
+  window.signNotifications = [];
+  window.signUnread = 0;
+  window.signGarageUnread = 0;
+  window.signStoreUnread = 0;
+  if (typeof window.updateBadges === "function") window.updateBadges(false);
+}
+
+function startSignNotificationSync() {
+  stopSignNotificationSync();
+  let firstSnapshot = true;
+  stopSignNotificationListener = onValue(query(ref(db, SIGN_NOTIFICATIONS_PATH), limitToLast(60)), function (snapshot) {
+    const rows = [], nextIds = new Set();
+    snapshot.forEach(function (child) {
+      const record = child.val();
+      if (!record || (record.room && record.room !== signNotificationRoom())) return;
+      const item = Object.assign({ id: child.key }, record);
+      rows.push(item);
+      if (!firstSnapshot && !signNotificationIds.has(child.key) && item.writerId !== signWriterId && item.message && typeof window.toast === "function") window.toast(item.message);
+      nextIds.add(child.key);
+    });
+    signNotificationIds.clear();
+    nextIds.forEach(function (id) { signNotificationIds.add(id); });
+    firstSnapshot = false;
+    rows.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+    window.signNotifications = rows.slice(0, 30);
+    recomputeSignUnread();
+    if (typeof window.updateBadges === "function") window.updateBadges(false);
+  }, reportSignNotificationError);
+}
+
 function renderHistory(snapshot) {
   const body = document.getElementById("authHistoryRows");
   const empty = document.getElementById("authHistoryEmpty");
@@ -13544,12 +14084,13 @@ resetPasswordButton.addEventListener("click", async function () {
 
 form.addEventListener("submit", async function (event) {
   event.preventDefault();
-  if (!auth) return;
+  if (!auth || !authPersistenceReady) return;
   setAuthError("");
   setAuthStatus("");
   submitButton.disabled = true;
   submitButton.textContent = "กำลังเข้าสู่ระบบ...";
   try {
+    await authPersistenceReady;
     const credential = await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
     await recordAction("เข้าสู่ระบบ", credential.user.email);
     passwordInput.value = "";
@@ -13609,6 +14150,8 @@ try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   db = getDatabase(app);
+  authPersistenceReady = setPersistence(auth, browserLocalPersistence);
+  await authPersistenceReady;
   submitButton.disabled = false;
   submitButton.textContent = "เข้าสู่ระบบ";
   resetPasswordButton.disabled = false;
@@ -13620,6 +14163,7 @@ try {
       document.body.classList.add("auth-ok");
       startOnlineTracking(user);
       startErpSync();
+      startSignNotificationSync();
       getIdTokenResult(user).then(function (token) {
         if (!auth || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
         const claims = token.claims || {};
@@ -13635,6 +14179,7 @@ try {
     } else {
       stopOnlineTracking();
       stopErpSync();
+      stopSignNotificationSync();
       window.hideAuthHistory();
       document.getElementById("authDisplayName").textContent = "";
       document.getElementById("authDisplayRole").textContent = "";
