@@ -1217,70 +1217,18 @@ body.auth-ok #authScreen{display:none}
 
             <!-- Inspection sections: 2 Tarpaulin, 3 Tires, 4 Checklist -->
             <div class="space-y-6">
-                <!-- Step 2: Tarpaulin (ผ้าใบ) & Sign-off / Damage Order (เช็ครถ.xlsx) -->
+                <!-- Step 2: Tarpaulin (ผ้าใบ) -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
                     <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                         <div class="flex items-center space-x-2">
                             <span class="bg-amber-500 text-slate-900 font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
-                            <h3 class="font-bold text-slate-800 text-base">ตรวจเช็คผ้าใบ & ผู้ลงนามรับรอง (พยัคฆ์ขนส่ง)</h3>
+                            <h3 class="font-bold text-slate-800 text-base">ตรวจเช็คผ้าใบ (พยัคฆ์ขนส่ง)</h3>
                         </div>
                         <span class="text-xs text-slate-500">ส่วนหัว / ส่วนหาง</span>
                     </div>
 
                     <!-- Tarpaulin Panels: ส่วนหัว / ส่วนหาง (ตามแบบฟอร์ม เช็ครถ.xlsx) -->
                     <div id="tarpPanelsContainer" class="space-y-3"></div>
-
-                    <!-- Sign-off Roles (ตรงตามแบบฟอร์ม Truck Check Sheet: 6 ผู้ลงนาม + เวลาเริ่ม/สิ้นสุด) -->
-                    <div class="space-y-2">
-                        <div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-signature text-amber-500 mr-1"></i>ลงนามช่วงที่ 2 : ตรวจรถ</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">ช่างผู้ตรวจสอบ</label>
-                                <input type="text" id="signInspector" list="dlSignInspector" autocomplete="off" placeholder="ชื่อช่างผู้ตรวจสอบ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">ผู้บันทึก</label>
-                                <input type="text" id="signRecorder" list="dlSignRecorder" autocomplete="off" placeholder="ชื่อผู้บันทึก" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">หัวหน้าทีมช่าง / QC</label>
-                                <input type="text" id="signTeamLeader" list="dlSignTeamLeader" autocomplete="off" placeholder="ชื่อหัวหน้าทีมช่าง / QC" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">พนักงานขับรถ</label>
-                                <input type="text" id="signDriver" list="dlSignDriver" autocomplete="off" placeholder="ชื่อพนักงานขับรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">ผู้ควบคุม</label>
-                                <input type="text" id="signSupervisor" list="dlSignSupervisor" autocomplete="off" placeholder="ชื่อผู้ควบคุม" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">ผู้ดูแลรถ</label>
-                                <input type="text" id="signCustodian" list="dlSignCustodian" autocomplete="off" placeholder="ชื่อผู้ดูแลรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">เวลาเริ่มตรวจ</label>
-                                <input type="time" id="signTimeStart" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
-                                <input type="time" id="signTimeEnd" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Damage / Loss Charge Order (ใบสั่งความเสียหาย/สูญหาย) -->
-                    <div class="bg-red-50/50 border border-red-200 rounded-xl p-3 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-red-900"><i class="fa-solid fa-file-circle-exclamation text-red-600 mr-1"></i>ใบสั่งความเสียหาย / อุปกรณ์สูญหาย (ถ้ามี)</span>
-                            <button type="button" onclick="addDamageClaimRow()" class="px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-300 rounded-lg text-[11px] font-bold">
-                                <i class="fa-solid fa-plus mr-1"></i>เพิ่มรายการเสียหาย
-                            </button>
-                        </div>
-                        <div id="damageClaimsContainer" class="space-y-1.5"></div>
-                    </div>
                 </div>
 
 
@@ -1779,6 +1727,61 @@ body.auth-ok #authScreen{display:none}
                                 <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
                                 <span>บันทึกใบตรวจเช็คและส่งงานซ่อม</span>
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Inspection Sign-off & Damage Order -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                        <!-- Sign-off Roles (ตรงตามแบบฟอร์ม Truck Check Sheet: 6 ผู้ลงนาม + เวลาเริ่ม/สิ้นสุด) -->
+                        <div class="space-y-2">
+                            <div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-signature text-amber-500 mr-1"></i>ลงนามช่วงที่ 2 : ตรวจรถ</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ช่างผู้ตรวจสอบ</label>
+                                    <input type="text" id="signInspector" list="dlSignInspector" autocomplete="off" placeholder="ชื่อช่างผู้ตรวจสอบ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้บันทึก</label>
+                                    <input type="text" id="signRecorder" list="dlSignRecorder" autocomplete="off" placeholder="ชื่อผู้บันทึก" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">หัวหน้าทีมช่าง / QC</label>
+                                    <input type="text" id="signTeamLeader" list="dlSignTeamLeader" autocomplete="off" placeholder="ชื่อหัวหน้าทีมช่าง / QC" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">พนักงานขับรถ</label>
+                                    <input type="text" id="signDriver" list="dlSignDriver" autocomplete="off" placeholder="ชื่อพนักงานขับรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ควบคุม</label>
+                                    <input type="text" id="signSupervisor" list="dlSignSupervisor" autocomplete="off" placeholder="ชื่อผู้ควบคุม" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ดูแลรถ</label>
+                                    <input type="text" id="signCustodian" list="dlSignCustodian" autocomplete="off" placeholder="ชื่อผู้ดูแลรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">เวลาเริ่มตรวจ</label>
+                                    <input type="time" id="signTimeStart" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
+                                    <input type="time" id="signTimeEnd" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Damage / Loss Charge Order (ใบสั่งความเสียหาย/สูญหาย) -->
+                        <div class="bg-red-50/50 border border-red-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-red-900"><i class="fa-solid fa-file-circle-exclamation text-red-600 mr-1"></i>ใบสั่งความเสียหาย / อุปกรณ์สูญหาย (ถ้ามี)</span>
+                                <button type="button" onclick="addDamageClaimRow()" class="px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-300 rounded-lg text-[11px] font-bold">
+                                    <i class="fa-solid fa-plus mr-1"></i>เพิ่มรายการเสียหาย
+                                </button>
+                            </div>
+                            <div id="damageClaimsContainer" class="space-y-1.5"></div>
                         </div>
                     </div>
                 </div>
