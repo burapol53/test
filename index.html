@@ -2202,11 +2202,22 @@ body.auth-ok #authScreen{display:none}
                             <label class="text-xs font-bold text-slate-600">รถ (ทะเบียนหัว)
                                 <input id="pgsPlate" list="pgsDlPlates" autocomplete="off" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="เช่น 71-0732">
                             </label>
-                            <label class="text-xs font-bold text-slate-600">ทะเบียนหางพ่วง (ถ้ามี)
-                                <input id="pgsTrailerPlate" list="pgsDlPlates" autocomplete="off" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="เช่น 71-8899">
+                            <label class="text-xs font-bold text-slate-600">เลขไมล์ (Milerete)
+                                <input id="pgsMilerete" type="number" min="0" step="1" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="เลขไมล์ปัจจุบัน">
                             </label>
                         </div>
+                        <label class="block text-xs font-bold text-slate-600">ทะเบียนหางพ่วง (ถ้ามี)
+                                <input id="pgsTrailerPlate" list="pgsDlPlates" autocomplete="off" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="เช่น 71-8899">
+                        </label>
                         <datalist id="pgsDlPlates"></datalist>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="text-xs font-bold text-slate-600">สังกัด / แผนก (Department name)
+                                <input id="pgsDepartment" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="สังกัดหรือแผนก">
+                            </label>
+                            <label class="text-xs font-bold text-slate-600">อนุมัติเบื้องต้นโดย (ส่วนหัวใบเบิก)
+                                <input id="pgsPreApprovedBy" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm" placeholder="ชื่อผู้อนุมัติเบื้องต้น">
+                            </label>
+                        </div>
                         <label class="block text-xs font-bold text-slate-600">อ้างอิงใบงาน (ถ้ามี)
                             <select id="pgsJob" onchange="PGSParts.jobRef()" class="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"></select>
                         </label>
@@ -2233,6 +2244,23 @@ body.auth-ok #authScreen{display:none}
                         <span id="pgsCartCount" class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">0 รายการ</span>
                     </div>
                     <div id="pgsCart" class="mt-3 flex-1 min-h-[120px]"></div>
+                    <div class="mt-3 border-t border-slate-100 pt-3">
+                        <h4 class="text-xs font-bold text-slate-700 mb-2">ช่องลงชื่อท้ายใบเบิก</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+                            <label class="text-[11px] font-bold text-slate-600">Date Fulfilled / วันที่เบิก
+                                <input id="pgsSignDate" type="date" class="mt-1 w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm">
+                            </label>
+                            <label class="text-[11px] font-bold text-slate-600">Fulfilled by / บันทึกและจ่ายโดย
+                                <span class="flex gap-1 mt-1"><input id="pgsSignFulfilled" class="min-w-0 flex-1 px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm" placeholder="ชื่อผู้จ่าย"><button type="button" onclick="PGSParts.promptSign('fulfilledBy')" class="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg whitespace-nowrap">ลงชื่อ</button></span>
+                            </label>
+                            <label class="text-[11px] font-bold text-slate-600">Checked by / ตรวจและรับอะไหล่
+                                <span class="flex gap-1 mt-1"><input id="pgsSignChecked" class="min-w-0 flex-1 px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm" placeholder="ชื่อช่างผู้ตรวจรับ"><button type="button" onclick="PGSParts.promptSign('checkedBy')" class="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg whitespace-nowrap">ลงชื่อ</button></span>
+                            </label>
+                            <label class="text-[11px] font-bold text-slate-600">Approved by / อนุมัติโดย
+                                <span class="flex gap-1 mt-1"><input id="pgsSignApproved" class="min-w-0 flex-1 px-2 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm" placeholder="ชื่อผู้อนุมัติ"><button type="button" onclick="PGSParts.promptSign('approvedBy')" class="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg whitespace-nowrap">ลงชื่อ</button></span>
+                            </label>
+                        </div>
+                    </div>
                     <button id="pgsSubmitBtn" type="button" onclick="PGSParts.submitReq()" disabled aria-disabled="true" class="mt-3 w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition disabled:opacity-50 disabled:cursor-not-allowed">
                         <i class="fa-solid fa-paper-plane mr-1"></i>ส่งใบเบิกไปสโตร์
                     </button>
@@ -2250,7 +2278,7 @@ body.auth-ok #authScreen{display:none}
 
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 class="font-bold text-slate-800 flex items-center gap-2">✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ <span id="pgsSignUnreadChip" class="hidden text-[11px] bg-rose-500 text-white px-2 py-0.5 rounded-full">0 ใหม่</span></h3>
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">✍️ แจ้งเตือนการลงชื่อ / อนุมัติ <span id="pgsSignUnreadChip" class="hidden text-[11px] bg-rose-500 text-white px-2 py-0.5 rounded-full">0 ใหม่</span></h3>
                     <button id="pgsSignAckAll" type="button" onclick="PGSParts.acknowledgeAllSignNotifications()" class="text-xs px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium">รับทราบทั้งหมด</button>
                 </div>
                 <div id="pgsSignNotifications" class="mt-3 space-y-2"></div>
@@ -9787,6 +9815,8 @@ const num=x=>Number(x||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const dt=s=>{if(!s)return '-';const a=String(s).slice(0,10).split('-');return a.length===3?(a[2]+'/'+a[1]+'/'+(+a[0]+543)):esc(s)};
 const stamp=ts=>{const d=new Date(ts||Date.now());return dt(d.toISOString().slice(0,10))+' '+d.toTimeString().slice(0,5)};
 const nid=p=>p+'-'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+const signLabels={dateFulfilled:'วันที่เบิก',fulfilledBy:'บันทึกและจ่ายโดย',checkedBy:'ตรวจและรับอะไหล่',approvedBy:'อนุมัติโดย'};
+function localDate(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function rd(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 function norm(o){o=(o&&typeof o==='object')?o:{};o.v=1;o.requests=o.requests||{};o.notices=o.notices||{};return o}
@@ -9820,7 +9850,19 @@ function mergeFrom(src){
     const o=(src&&src[k])||{};
     Object.keys(o).forEach(id=>{
       const it=o[id],cur=state[k][id];
-      if(it&&it.id&&(!cur||(it.updatedAt||0)>(cur.updatedAt||0))){state[k][id]=it;changed=true}
+      if(!it||!it.id)return;
+      if(k==='requests'&&cur){
+        const merged=Object.assign({},(it.updatedAt||0)>(cur.updatedAt||0)?cur:it,(it.updatedAt||0)>(cur.updatedAt||0)?it:cur);
+        const signatures=Object.assign({},cur.signatures||{},it.signatures||{}),signatureUpdatedAt=Object.assign({},cur.signatureUpdatedAt||{},it.signatureUpdatedAt||{});
+        ['department','milerete','preApprovedBy'].forEach(key=>{if(typeof it[key]==='undefined')merged[key]=cur[key]});
+        Object.keys(signLabels).forEach(key=>{
+          const incomingAt=Number((it.signatureUpdatedAt||{})[key])||0,currentAt=Number((cur.signatureUpdatedAt||{})[key])||0;
+          if(incomingAt>currentAt){signatures[key]=(it.signatures||{})[key]||'';signatureUpdatedAt[key]=incomingAt}
+          else if(currentAt>incomingAt){signatures[key]=(cur.signatures||{})[key]||'';signatureUpdatedAt[key]=currentAt}
+        });
+        merged.signatures=signatures;merged.signatureUpdatedAt=signatureUpdatedAt;
+        if(JSON.stringify(merged)!==JSON.stringify(cur)){state.requests[id]=merged;changed=true}
+      }else if(!cur||(it.updatedAt||0)>(cur.updatedAt||0)){state[k][id]=it;changed=true}
     });
   });
   return changed;
@@ -9831,6 +9873,21 @@ function persist(){
   try{localStorage.setItem(BUS_KEY,raw)}catch(e){}
   lastRaw=raw;
   try{bc&&bc.postMessage({t:'pgs-sync',from:inst})}catch(e){}
+}
+function persistRequestFirebase(request){
+  try{
+    const api=window.parent;
+    if(!api||typeof api.savePartsRequestRecord!=='function')return;
+    Promise.resolve(api.savePartsRequestRecord(request)).then(ok=>{if(ok===false)toast('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ',true)}).catch(error=>{console.error('Parts request Firebase sync failed',error);toast('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ',true)});
+  }catch(error){console.error('Parts request Firebase sync failed',error);toast('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ',true)}
+}
+function notifyRequestSignature(request,changedFields){
+  if(!changedFields.length)return;
+  try{
+    const api=window.parent;
+    if(!api||typeof api.publishPartsRequestSignNotification!=='function')return;
+    Promise.resolve(api.publishPartsRequestSignNotification({requestId:request.id,requestNo:request.id,plate:request.plate||'',changedFields:changedFields,signatures:request.signatures||{},room:request.room,source:'garage'})).then(ok=>{if(ok===false)toast('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ',true)}).catch(error=>{console.error('Parts request signature notification failed',error);toast('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ',true)});
+  }catch(error){console.error('Parts request signature notification failed',error);toast('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ',true)}
 }
 function mutate(fn){
   const disk=loadBus();mergeFrom(disk);
@@ -9853,7 +9910,9 @@ function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(rende
 function relaySend(kind,item){
   if(!cfg.relay||!navigator.onLine)return;
   try{
-    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:item})})
+    const relayItem=Object.assign({},item);
+    if(kind==='req'){delete relayItem.signatures;delete relayItem.signatureUpdatedAt}
+    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:relayItem})})
       .then(r=>{relayOk=!!r.ok;if(r.ok)lastSync=Date.now()})
       .catch(e=>{relayOk=false;relayErr=String(e&&e.message||e)});
   }catch(e){relayOk=false}
@@ -9945,6 +10004,8 @@ function fillStatic(){
   }
   const mech=document.getElementById('pgsMechanic');
   if(mech&&!mech.value){try{mech.value=(document.getElementById('mechanicName')||{}).value||''}catch(e){}}
+  const signDate=document.getElementById('pgsSignDate');
+  if(signDate&&!signDate.value)signDate.value=localDate();
 }
 
 function resolvePartByName(name){
@@ -10096,6 +10157,22 @@ function renderCart(){
     +garageCart.map((l,i)=>'<tr class="border-b border-slate-100"><td class="py-2 px-2"><div class="font-semibold text-slate-800">'+esc(l.n)+'</div><div class="text-[10px] text-slate-500">'+esc(l.c)+(l.u?' · '+esc(l.u):'')+'</div></td><td class="py-2 px-2"><input type="number" min="0.01" step="any" value="'+l.q+'" onchange="PGSParts.setQty('+i+',this.value)" class="w-20 px-2 py-1 border border-slate-300 rounded-lg"></td><td class="py-2 px-2"><button type="button" onclick="PGSParts.removeLine('+i+')" class="text-rose-500 hover:text-rose-700" title="ลบ"><i class="fa-solid fa-trash-can"></i></button></td></tr>').join('')
     +'</tbody></table></div>';
 }
+function readFormSignatures(){
+  return {
+    dateFulfilled:String((document.getElementById('pgsSignDate')||{}).value||localDate()),
+    fulfilledBy:String((document.getElementById('pgsSignFulfilled')||{}).value||'').trim(),
+    checkedBy:String((document.getElementById('pgsSignChecked')||{}).value||'').trim(),
+    approvedBy:String((document.getElementById('pgsSignApproved')||{}).value||'').trim()
+  };
+}
+function promptSign(key){
+  if(!signLabels[key])return;
+  const ids={fulfilledBy:'pgsSignFulfilled',checkedBy:'pgsSignChecked',approvedBy:'pgsSignApproved'};
+  const input=document.getElementById(ids[key]);
+  const name=prompt('ลงชื่อ'+signLabels[key],input?input.value:'');
+  if(name===null)return;
+  if(input)input.value=name.trim();
+}
 function submitReq(){
   if(!garageCart.length)return toast('เพิ่มรายการอะไหล่ก่อนส่งใบเบิก',true);
   const plate=((document.getElementById('pgsPlate')||{}).value||'').trim();
@@ -10105,12 +10182,20 @@ function submitReq(){
   const note=((document.getElementById('pgsNote')||{}).value||'').trim();
   const urgency=(document.getElementById('pgsUrgency')||{}).value||'ปกติ';
   const mechanic=((document.getElementById('pgsMechanic')||{}).value||'').trim();
+  const department=((document.getElementById('pgsDepartment')||{}).value||'').trim();
+  const milerete=((document.getElementById('pgsMilerete')||{}).value||'').trim();
+  const preApprovedBy=((document.getElementById('pgsPreApprovedBy')||{}).value||'').trim();
+  const signatures=readFormSignatures();
   let trailer=((document.getElementById('pgsTrailerPlate')||{}).value||'').trim();
   try{
     if(!trailer&&jobId){const rec=(inspectionHistory||[]).find(r=>r.id===jobId);if(rec)trailer=rec.trailerPlate||''}
     if(!trailer)trailer=(document.getElementById('trailerPlate')||{}).value||'';
   }catch(e){}
-  const r=makeRequest({plate:plate,trailer:trailer,jobId:jobId,mechanic:mechanic,urgency:urgency,note:note,lines:garageCart.map(l=>({c:l.c,n:l.n,u:l.u,q:l.q}))});
+  const signedAt=Date.now(),signatureUpdatedAt={};
+  Object.keys(signatures).forEach(key=>{if(signatures[key])signatureUpdatedAt[key]=signedAt});
+  const r=makeRequest({plate:plate,trailer:trailer,jobId:jobId,mechanic:mechanic,department:department,milerete:milerete,preApprovedBy:preApprovedBy,signatures:signatures,signatureUpdatedAt:signatureUpdatedAt,urgency:urgency,note:note,lines:garageCart.map(l=>({c:l.c,n:l.n,u:l.u,q:l.q}))});
+  persistRequestFirebase(r);
+  notifyRequestSignature(r,Object.keys(signatures).filter(key=>key!=='dateFulfilled'&&signatures[key]).map(key=>({key:key,label:signLabels[key],name:signatures[key]})));
   garageCart=[];
   renderCart();
   const n=document.getElementById('pgsNote');if(n)n.value='';
@@ -10168,11 +10253,22 @@ function renderSignNotifications(){
   const allButton=document.getElementById('pgsSignAckAll');
   if(allButton){allButton.disabled=!unread;allButton.classList.toggle('opacity-50',!unread);allButton.classList.toggle('cursor-not-allowed',!unread)}
   if(!items.length){
-    el.innerHTML='<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center border border-dashed border-slate-200">ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติใบจัดซื้อ</div>';
+    el.innerHTML='<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center border border-dashed border-slate-200">ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติ</div>';
     return;
   }
   const roles=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
   el.innerHTML=items.map(n=>{
+    if(n.kind==='parts_request_sign'){
+      const done=signAcknowledged(n),fields=Array.isArray(n.changedFields)?n.changedFields:[];
+      return '<div class="rounded-xl border '+(done?'border-slate-200 bg-white':'border-amber-300 bg-amber-50')+' p-3">'
+        +'<div class="flex items-start justify-between gap-2 flex-wrap"><div class="min-w-0 flex-1">'
+        +'<div class="text-xs font-bold '+(done?'text-slate-700':'text-amber-800')+'">✍️ ลงชื่อใบเบิก '+esc(n.requestNo||n.requestId||'-')+(n.plate?' · รถ '+esc(n.plate):'')+'</div>'
+        +'<div class="text-[11px] text-slate-500 mt-0.5">'+(n.createdAt?stamp(n.createdAt):'-')+' · '+esc(n.message||'มีการลงชื่อในใบเบิก')+'</div>'
+        +(fields.length?'<div class="text-[10px] text-slate-600 mt-1">'+fields.map(s=>esc(s.label||'ลงชื่อ')+(s.name?' ('+esc(s.name)+')':'')).join(' · ')+'</div>':'')
+        +'</div>'
+        +(done?'<span class="text-[11px] px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg font-semibold">✓ รับทราบแล้ว</span>':'<button type="button" data-sign-ack="'+esc(n.id||'')+'" class="text-[11px] px-2.5 py-1 bg-white border border-amber-300 text-amber-700 hover:bg-amber-100 rounded-lg font-semibold">✓ รับทราบแล้ว</button>')
+        +'</div></div>';
+    }
     const signers=Array.isArray(n.signers)?n.signers:[];
     const signedKeys=new Set(signers.map(s=>s.role));
     const signedCount=n.complete?5:Math.min(5,signers.length);
@@ -10216,8 +10312,33 @@ function renderReqs(){
       +'<div class="mt-2 text-xs text-slate-600">'+(r.lines||[]).map(l=>esc(l.n||l.c)+' × '+num(l.q)+(l.u?' '+esc(l.u):'')).join(' · ')+'</div>'
       +(r.note?'<div class="mt-1 text-[11px] text-slate-500">หมายเหตุ: '+esc(r.note)+'</div>':'')
       +(r.storeNote?'<div class="mt-2 text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-600">สโตร์: '+esc(r.storeNote)+(r.storeDoc?' · เอกสาร '+esc(r.storeDoc):'')+'</div>':'')
+      +'<div class="mt-2 text-[11px] text-slate-600">'+(r.department?'สังกัด/แผนก: '+esc(r.department)+' · ':'')+(r.milerete?'เลขไมล์: '+esc(r.milerete)+' · ':'')+(r.preApprovedBy?'อนุมัติเบื้องต้นโดย: '+esc(r.preApprovedBy):'')+'</div>'
+      +requestSignaturesHtml(r)
       +'</div>';
   }).join('');
+  el.querySelectorAll('[data-req-sign-save]').forEach(button=>button.addEventListener('click',()=>saveRequestSignature(button.getAttribute('data-req-id'),button.getAttribute('data-req-sign-save'))));
+}
+function requestSignaturesHtml(r){
+  const s=r.signatures||{},id=esc(r.id);
+  const defs=[['dateFulfilled','Date Fulfilled / วันที่เบิก','date'],['fulfilledBy','Fulfilled by / บันทึกและจ่ายโดย','text'],['checkedBy','Checked by / ตรวจและรับอะไหล่','text'],['approvedBy','Approved by / อนุมัติโดย','text']];
+  return '<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 border-t border-slate-100 pt-2">'+defs.map(d=>'<label class="text-[10px] font-bold text-slate-600">'+d[1]+'<span class="flex gap-1 mt-1"><input data-req-sign-value="'+id+'" data-sign-key="'+d[0]+'" type="'+d[2]+'" value="'+esc(s[d[0]]||'')+'" class="min-w-0 flex-1 px-2 py-1.5 border border-slate-300 rounded-lg text-xs"><button type="button" data-req-id="'+id+'" data-req-sign-save="'+d[0]+'" class="px-2 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg whitespace-nowrap">'+(d[0]==='dateFulfilled'?'บันทึก':'ลงชื่อ')+'</button></span></label>').join('')+'</div>';
+}
+function saveRequestSignature(id,key){
+  if(!signLabels[key])return;
+  const input=Array.from(document.querySelectorAll('[data-req-sign-value]')).find(el=>el.getAttribute('data-req-sign-value')===id&&el.getAttribute('data-sign-key')===key);
+  if(!input)return;
+  const value=String(input.value||'').trim();
+  const current=state.requests[id];
+  if(!current)return toast('ไม่พบใบเบิกนี้ในข้อมูลที่ซิงก์แล้ว',true);
+  const old=String((current.signatures||{})[key]||'');
+  if(value===old)return toast('ไม่มีการเปลี่ยนแปลงช่องนี้');
+  const at=Date.now(),patch={signatures:Object.assign({},current.signatures||{},{[key]:value}),signatureUpdatedAt:Object.assign({},current.signatureUpdatedAt||{},{[key]:at})};
+  const updated=updateItem('requests',id,patch,'req');
+  if(!updated)return toast('บันทึกช่องลงชื่อไม่สำเร็จ',true);
+  persistRequestFirebase(updated);
+  if(value)notifyRequestSignature(updated,[{key:key,label:signLabels[key],name:value}]);
+  renderReqs();
+  toast(value?'บันทึกช่อง "'+signLabels[key]+'" แล้ว':'ล้างช่อง "'+signLabels[key]+'" แล้ว');
 }
 function setBadges(){
   const un=unreadCount();
@@ -10291,7 +10412,7 @@ function quoteRequest(payload){
   renderReqs();setBadges();
   return r;
 }
-window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest,notifyStoreF5Return:notifyStoreF5Return};
+window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,promptSign:promptSign,saveRequestSignature:saveRequestSignature,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest,notifyStoreF5Return:notifyStoreF5Return};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -11995,7 +12116,7 @@ function refreshSignNotificationUI(){
  const badge=$('storeQuoteSignBadge');
  if(badge){const n=(window.SP&&typeof SP.pendingCount==='function'?SP.pendingCount():0)+(Number(window.pgsSignUnread)||0);badge.textContent=n;badge.style.display=n?'inline-flex':'none'}
  const mount=$('pgsStoreSignCard');
- if(mount)mount.innerHTML=window.PGSParts&&typeof PGSParts.signNotificationCard==='function'?PGSParts.signNotificationCard():'<div class="card"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ</h3><p>กำลังโหลดแจ้งเตือน...</p></div>';
+ if(mount)mount.innerHTML=window.PGSParts&&typeof PGSParts.signNotificationCard==='function'?PGSParts.signNotificationCard():'<div class="card"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติ</h3><p>กำลังโหลดแจ้งเตือน...</p></div>';
 }
 const POL={'ไม่มีเบิก':'ไม่มีการเบิกในช่วงประวัติ — ไม่คำนวณ EOQ/ROP','PGS':'คลังเก่า/อุปกรณ์ประจำรถ (ไม่มียอดคงเหลือในบัญชี) — ดูเฉพาะประวัติเบิก ไม่คำนวณ EOQ/ROP','ดีเซล':'บริหารแยก: แผนสั่งซื้อเฉพาะ ระดับบริการสูง',AA:'ควบคุมใกล้ชิด ROP/EOQ เช็คทุกสัปดาห์ บริการ 98% เจรจาราคา',AB:'ROP/EOQ ถ้าเบิกถี่พอ ของแพงเบิกน้อย → สั่งตามงาน/เก็บขั้นต่ำ',AC:'สั่งตามงาน เก็บ 1–2 หน่วย',BA:'ROP/EOQ บริการ 95% เช็ครายเดือน',BB:'Min–Max ตรวจรายเดือน',BC:'สั่งตามต้องการ เก็บขั้นต่ำ',CA:'สั่งทีละมาก ๆ Two-bin/Min–Max (งานเยอะ เงินน้อย)',CB:'Min–Max หรือ Two-bin ไม่ต้องใช้ EOQ',CC:'สั่งเมื่อหมด ไม่ต้องคำนวณ EOQ/ROP พิจารณายุบรหัส'};
 function segTbl(){const o={};rows.forEach(r=>{const s=o[r.seg]=o[r.seg]||{n:0,c:0,f:0};s.n++;s.c+=r.cs;s.f+=r.fr});const nx=rows.filter(r=>!r.x&&!r.it.g),tc=nx.reduce((a,r)=>a+r.cs,0)||1,tf=nx.reduce((a,r)=>a+r.fr,0)||1;
@@ -12257,6 +12378,7 @@ const CFG_KEY='pgs_bridge_cfg_v1', BUS_KEY='pgs_parts_bus_v1';
 const DEF={room:'GARAGE-18W',relay:true};
 const RST={pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ปฏิเสธ',cancelled:'อู่ยกเลิก'};
 const RBG={pending:'#fff3cd',approved:'#d4edda',rejected:'#f8d7da',cancelled:'#ececec'};
+const signLabels={dateFulfilled:'วันที่เบิก',fulfilledBy:'บันทึกและจ่ายโดย',checkedBy:'ตรวจและรับอะไหล่',approvedBy:'อนุมัติโดย'};
 const h=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dt=s=>{if(!s)return '-';const a=String(s).slice(0,10).split('-');return a.length===3?(a[2]+'/'+a[1]+'/'+(+a[0]+543)):h(s)};
 const stamp=ts=>{const d=new Date(ts||Date.now());return dt(d.toISOString().slice(0,10))+' '+d.toTimeString().slice(0,5)};
@@ -12292,7 +12414,19 @@ function mergeFrom(src){
     const o=(src&&src[k])||{};
     Object.keys(o).forEach(id=>{
       const it=o[id],cur=state[k][id];
-      if(it&&it.id&&(!cur||(it.updatedAt||0)>(cur.updatedAt||0))){state[k][id]=it;changed=true}
+      if(!it||!it.id)return;
+      if(k==='requests'&&cur){
+        const merged=Object.assign({},(it.updatedAt||0)>(cur.updatedAt||0)?cur:it,(it.updatedAt||0)>(cur.updatedAt||0)?it:cur);
+        const signatures=Object.assign({},cur.signatures||{},it.signatures||{}),signatureUpdatedAt=Object.assign({},cur.signatureUpdatedAt||{},it.signatureUpdatedAt||{});
+        ['department','milerete','preApprovedBy'].forEach(key=>{if(typeof it[key]==='undefined')merged[key]=cur[key]});
+        Object.keys(signLabels).forEach(key=>{
+          const incomingAt=Number((it.signatureUpdatedAt||{})[key])||0,currentAt=Number((cur.signatureUpdatedAt||{})[key])||0;
+          if(incomingAt>currentAt){signatures[key]=(it.signatures||{})[key]||'';signatureUpdatedAt[key]=incomingAt}
+          else if(currentAt>incomingAt){signatures[key]=(cur.signatures||{})[key]||'';signatureUpdatedAt[key]=currentAt}
+        });
+        merged.signatures=signatures;merged.signatureUpdatedAt=signatureUpdatedAt;
+        if(JSON.stringify(merged)!==JSON.stringify(cur)){state.requests[id]=merged;changed=true}
+      }else if(!cur||(it.updatedAt||0)>(cur.updatedAt||0)){state[k][id]=it;changed=true}
     });
   });
   return changed;
@@ -12325,7 +12459,9 @@ function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(rende
 function relaySend(kind,item){
   if(!cfg.relay||!navigator.onLine)return;
   try{
-    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:item})})
+    const relayItem=Object.assign({},item);
+    if(kind==='req'){delete relayItem.signatures;delete relayItem.signatureUpdatedAt}
+    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:relayItem})})
       .then(r=>{relayOk=!!r.ok;if(r.ok)lastSync=Date.now()})
       .catch(e=>{relayOk=false;relayErr=String(e&&e.message||e)});
   }catch(e){relayOk=false}
@@ -12375,6 +12511,35 @@ function updateRequest(id,patch){
   if(out)relaySend('req',out);
   return out;
 }
+function persistRequestFirebase(request){
+  try{
+    const api=window.parent;
+    if(!api||typeof api.savePartsRequestRecord!=='function')return;
+    Promise.resolve(api.savePartsRequestRecord(request)).then(ok=>{if(ok===false)alert('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ')}).catch(error=>{console.error('Parts request Firebase sync failed',error);alert('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ')});
+  }catch(error){console.error('Parts request Firebase sync failed',error);alert('บันทึกใบเบิกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ')}
+}
+function notifyRequestSignature(request,changedFields){
+  if(!changedFields.length)return;
+  try{
+    const api=window.parent;
+    if(!api||typeof api.publishPartsRequestSignNotification!=='function')return;
+    Promise.resolve(api.publishPartsRequestSignNotification({requestId:request.id,requestNo:request.id,plate:request.plate||'',changedFields:changedFields,signatures:request.signatures||{},room:request.room,source:'store'})).then(ok=>{if(ok===false)alert('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ')}).catch(error=>{console.error('Parts request signature notification failed',error);alert('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ')});
+  }catch(error){console.error('Parts request signature notification failed',error);alert('ลายเซ็นถูกบันทึกในเครื่อง แต่แจ้งเตือน Firebase ไม่สำเร็จ')}
+}
+function saveRequestSignature(id,key,button){
+  if(!signLabels[key])return;
+  const input=button&&button.parentNode&&button.parentNode.querySelector('input');
+  if(!input)return;
+  const value=String(input.value||'').trim(),current=state.requests[id];
+  if(!current)return alert('ไม่พบใบเบิกนี้ในข้อมูลที่ซิงก์แล้ว');
+  const old=String((current.signatures||{})[key]||'');
+  if(value===old)return alert('ไม่มีการเปลี่ยนแปลงช่องนี้');
+  const at=Date.now(),updated=updateRequest(id,{signatures:Object.assign({},current.signatures||{},{[key]:value}),signatureUpdatedAt:Object.assign({},current.signatureUpdatedAt||{},{[key]:at})});
+  if(!updated)return alert('บันทึกช่องลงชื่อไม่สำเร็จ');
+  persistRequestFirebase(updated);
+  if(value)notifyRequestSignature(updated,[{key:key,label:signLabels[key],name:value}]);
+  scheduleRender();
+}
 function ackNotice(id){
   let out=null;
   mutate(s=>{const n=s.notices[id];if(!n)return;Object.assign(n,{unreadStore:false,storeReadAt:Date.now()},{updatedAt:Date.now()});out=n});
@@ -12393,14 +12558,21 @@ function reqCard(r,withButtons){
   const btn=withButtons&&st==='pending'
     ? '<button class="b" onclick="PGSParts.approve(\''+r.id+'\')">✅ อนุมัติ + ตัดสต็อก</button> <button class="b g" onclick="PGSParts.reject(\''+r.id+'\')">✖ ปฏิเสธ</button>'
     : '';
+  const signatures=r.signatures||{};
+  const signFields=[['dateFulfilled','Date Fulfilled / วันที่เบิก','date'],['fulfilledBy','Fulfilled by / บันทึกและจ่ายโดย','text'],['checkedBy','Checked by / ตรวจและรับอะไหล่','text'],['approvedBy','Approved by / อนุมัติโดย','text']];
+  const signatureHtml='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:8px;padding-top:8px;border-top:1px solid #eee">'
+    +signFields.map(function(field){return '<label style="display:block;font-size:11px;font-weight:700;color:#475569">'+field[1]+'<span style="display:flex;gap:4px;margin-top:3px"><input type="'+field[2]+'" value="'+h(signatures[field[0]]||'')+'" style="width:100%;min-width:0;text-align:left"><button class="b" style="padding:4px 7px;white-space:nowrap" onclick="PGSParts.saveRequestSignature(\''+h(r.id)+'\',\''+field[0]+'\',this)">'+(field[0]==='dateFulfilled'?'บันทึก':'ลงชื่อ')+'</button></span></label>'}).join('')
+    +'</div>';
   return '<div style="border:1px solid #dcdcdc;border-radius:8px;padding:10px;margin-bottom:10px;background:'+(st==='pending'?'#fffdf6':'#fdfdfd')+'">'
     +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">'
     +'<div><b>'+h(r.id)+'</b> <span style="display:inline-block;background:'+(RBG[st]||'#eee')+';border-radius:10px;padding:1px 9px;font-size:12px">'+(RST[st]||st)+'</span>'
     +'<div style="font-size:12px;color:#555;margin-top:3px">ส่งเมื่อ '+stamp(r.createdAt)+' · รถ '+h(r.plate||'-')+(r.trailer&&r.trailer!=='-'?' / '+h(r.trailer):'')+(r.jobId?' · งาน '+h(r.jobId):'')+' · ความเร่งด่วน: '+h(r.urgency||'ปกติ')+'</div>'
+    +'<div style="font-size:12px;color:#555;margin-top:3px">'+(r.department?'สังกัด/แผนก: '+h(r.department)+' · ':'')+(r.milerete?'เลขไมล์: '+h(r.milerete)+' · ':'')+(r.preApprovedBy?'อนุมัติเบื้องต้นโดย: '+h(r.preApprovedBy):'')+'</div>'
     +(r.note?'<div style="font-size:13px;margin-top:4px">📝 '+h(r.note)+'</div>':'')
     +'</div><div>'+btn+'</div></div>'
     +'<div class="tw" style="max-height:230px;margin-top:8px"><table><tr><th>รหัส</th><th>อะไหล่</th><th>ขอเบิก</th><th>คงเหลือ</th><th>เช็คสต็อก</th></tr>'+lines+'</table></div>'
     +(r.storeNote?'<div style="font-size:12px;color:#444;margin-top:6px;border-top:1px dashed #ddd;padding-top:5px">สโตร์: '+h(r.storeNote)+(r.storeDoc?' · เอกสาร '+h(r.storeDoc):'')+'</div>':'')
+    +signatureHtml
     +'</div>';
 }
 
@@ -12419,6 +12591,17 @@ function signNotificationCard(){
   const unread=items.filter(n=>!(n.acknowledged===true||Number(n.acknowledgedAt)>0)).length;
   const roles=[['issuer','ผู้ออกเอกสาร'],['mechanic','ช่าง/ผู้ประเมิน'],['store','ฝ่ายสต็อก/สโตร์'],['manager','ผู้จัดการอู่'],['customer','ผู้อนุมัติซ่อม/ลูกค้า']];
   const rows=items.map(n=>{
+    if(n.kind==='parts_request_sign'){
+      const done=n.acknowledged===true||Number(n.acknowledgedAt)>0,fields=Array.isArray(n.changedFields)?n.changedFields:[];
+      return '<div style="border:1px solid '+(done?'#dcdcdc':'#fcd34d')+';background:'+(done?'#fdfdfd':'#fffbeb')+';border-radius:8px;padding:9px 10px;margin-bottom:8px">'
+        +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0;flex:1">'
+        +'<b>✍️ ลงชื่อใบเบิก '+h(n.requestNo||n.requestId||'-')+(n.plate?' · รถ '+h(n.plate):'')+'</b>'
+        +'<div style="font-size:12px;color:#555;margin-top:2px">'+(n.createdAt?stamp(n.createdAt):'-')+' · '+h(n.message||'มีการลงชื่อในใบเบิก')+'</div>'
+        +(fields.length?'<div style="font-size:11px;color:#475569;margin-top:2px">'+fields.map(s=>h(s.label||'ลงชื่อ')+(s.name?' ('+h(s.name)+')':'')).join(' · ')+'</div>':'')
+        +'</div>'
+        +(done?'<span style="font-size:12px;color:#047857;font-weight:700">✓ รับทราบแล้ว</span>':'<button class="b" style="white-space:nowrap" onclick="PGSParts.acknowledgeSignNotification(\''+h(n.id||'')+'\')">✓ รับทราบแล้ว</button>')
+        +'</div></div>';
+    }
     const signers=Array.isArray(n.signers)?n.signers:[];
     const signedKeys=new Set(signers.map(s=>s.role));
     const signedCount=n.complete?5:Math.min(5,signers.length);
@@ -12436,9 +12619,9 @@ function signNotificationCard(){
       +(done?'<span style="font-size:12px;color:#047857;font-weight:700">✓ รับทราบแล้ว</span>':'<button class="b" style="white-space:nowrap" onclick="PGSParts.acknowledgeSignNotification(\''+h(n.id||'')+'\')">✓ รับทราบแล้ว</button>')
       +'</div></div>';
   }).join('');
-  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ <small>('+(unread?unread+' ยังไม่รับทราบ · ':'')+items.length+' รายการ)</small></h3>'
+  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติ <small>('+(unread?unread+' ยังไม่รับทราบ · ':'')+items.length+' รายการ)</small></h3>'
     +'<button class="b" '+(unread?'':'disabled')+' onclick="PGSParts.acknowledgeAllSignNotifications()">รับทราบทั้งหมด</button></div>'
-    +(rows||'<p>ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติใบจัดซื้อ</p>')+'</div>';
+    +(rows||'<p>ยังไม่มีแจ้งเตือนการลงชื่อหรืออนุมัติ</p>')+'</div>';
 }
 
 function storeView(){
@@ -12796,7 +12979,7 @@ V.rq=storeView;
 window.pgsNotifyPO=notifyPO;
 function setSignNotificationCount(count){window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
 function setSignNotifications(items,count){window.pgsSignNotifications=Array.isArray(items)?items:[];window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
-window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,signNotificationCard:signNotificationCard};
+window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice,saveRequestSignature:saveRequestSignature,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,signNotificationCard:signNotificationCard};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -13210,7 +13393,7 @@ window.addEventListener('storage',function(ev){
 <script>
 'use strict';
 var BUS_KEY='pgs_parts_bus_v1',CFG_KEY='pgs_bridge_cfg_v1',TAB_KEY='pgs_suite_tab_v1',DEF={room:'GARAGE-18W',relay:true};
-var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,lastF5=-1,toastT=null,signNotifications=[],signUnread=0,signGarageUnread=0,signStoreUnread=0;
+var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,lastF5=-1,toastT=null,signNotifications=[],partsRequestSignNotifications=[],signUnread=0,signGarageUnread=0,signStoreUnread=0;
 
 function $(id){return document.getElementById(id)}
 function rd(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
@@ -13222,7 +13405,7 @@ function timeAgo(ts){var m=Math.max(0,Math.round((Date.now()-(+ts||0))/60000));i
 function signAcknowledged(n){return !!(n&&(n.acknowledged===true||Number(n.acknowledgedAt)>0))}
 function recomputeSignUnread(){
   signUnread=0;signGarageUnread=0;signStoreUnread=0;
-  signNotifications.forEach(function(n){
+  signNotifications.concat(partsRequestSignNotifications).forEach(function(n){
     if(signAcknowledged(n))return;
     signUnread++;
     signGarageUnread++;
@@ -13320,8 +13503,9 @@ function updateBadges(notify){
   var st=readState(),p=st.reqs.length,u=st.notes.length,sn=st.storeNotes.length,fr=(st.returnNotes||[]).length,tot=p+u;
   setCnt('cntStore',p+sn+fr+signStoreUnread);setCnt('cntGarage',u+signGarageUnread);
   setCnt('sbJobsBadge',u+signGarageUnread);
-  try{var gw=frames.garage&&frames.garage.contentWindow;if(gw&&gw.PGSParts&&gw.PGSParts.setSignNotifications)gw.PGSParts.setSignNotifications(signNotifications,signGarageUnread)}catch(e){}
-  try{var sw=frames.store&&frames.store.contentWindow;if(sw&&sw.PGSParts&&sw.PGSParts.setSignNotifications)sw.PGSParts.setSignNotifications(signNotifications,signStoreUnread)}catch(e){}
+  var allSignNotifications=signNotifications.concat(partsRequestSignNotifications);
+  try{var gw=frames.garage&&frames.garage.contentWindow;if(gw&&gw.PGSParts&&gw.PGSParts.setSignNotifications)gw.PGSParts.setSignNotifications(allSignNotifications,signGarageUnread)}catch(e){}
+  try{var sw=frames.store&&frames.store.contentWindow;if(sw&&sw.PGSParts&&sw.PGSParts.setSignNotifications)sw.PGSParts.setSignNotifications(allSignNotifications,signStoreUnread)}catch(e){}
   var bb=$('bellBadge');bb.textContent=tot+signUnread;bb.classList.toggle('hidden',!(tot+signUnread));
   var up=+st.bus.updatedAt||0;
   $('syncTxt').textContent=up?('ซิงก์ '+new Date(up).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})):'ยังไม่ซิงก์';
@@ -13337,13 +13521,17 @@ function updateBadges(notify){
 }
 function renderDrawer(st){
   st=st||readState();
-  $('dsum').innerHTML='<span class="pill p">ใบเบิกจากอู่ <b>'+st.reqs.length+'</b></span><span class="pill g">แจ้งเตือนถึงอู่ <b>'+st.notes.length+'</b></span>'+((st.storeNotes||[]).length?'<span class="pill g">อนุมัติถึงสโตร์ <b>'+st.storeNotes.length+'</b></span>':'')+(signUnread?'<span class="pill g">ลายเซ็นจัดซื้อ <b>'+signUnread+'</b></span>':'')+((st.noteHist||[]).length?'<span class="pill">ประวัติ <b>'+st.noteHist.length+'</b></span>':'');
+  $('dsum').innerHTML='<span class="pill p">ใบเบิกจากอู่ <b>'+st.reqs.length+'</b></span><span class="pill g">แจ้งเตือนถึงอู่ <b>'+st.notes.length+'</b></span>'+((st.storeNotes||[]).length?'<span class="pill g">อนุมัติถึงสโตร์ <b>'+st.storeNotes.length+'</b></span>':'')+(signUnread?'<span class="pill g">แจ้งเตือนลงชื่อ <b>'+signUnread+'</b></span>':'')+((st.noteHist||[]).length?'<span class="pill">ประวัติ <b>'+st.noteHist.length+'</b></span>':'');
   var rows=[];
-  if(signNotifications.length){
-    rows.push('<div class="dsec">แจ้งเตือนสถานะลายเซ็นจัดซื้อ</div>');
+  if(signNotifications.length||partsRequestSignNotifications.length){
+    rows.push('<div class="dsec">แจ้งเตือนสถานะลายเซ็น / อนุมัติ</div>');
     signNotifications.forEach(function(n){
       var isRead=signAcknowledged(n);
       rows.push('<button class="item'+(isRead?' hist':'')+'" data-sign-doc="'+esc(n.docId||'')+'" data-sign-id="'+esc(n.id||'')+'"><span class="tag t-note">'+(isRead?'อ่านแล้ว':'ลายเซ็น')+'</span><span class="it"><b>'+esc(n.message||'มีการเปลี่ยนแปลงลายเซ็น')+'</b><small>'+esc(n.docNo||n.jobId||'-')+' · '+esc(n.roleLabel||'')+(n.signer?' · '+esc(n.signer):'')+' · '+(n.createdAt?timeAgo(n.createdAt):'')+'</small></span><span class="go">เปิดใบ ›</span></button>');
+    });
+    partsRequestSignNotifications.forEach(function(n){
+      var isRead=signAcknowledged(n);
+      rows.push('<button class="item'+(isRead?' hist':'')+'" data-request-sign-id="'+esc(n.requestId||'')+'" data-sign-id="'+esc(n.id||'')+'"><span class="tag t-note">'+(isRead?'อ่านแล้ว':'ลงชื่อใบเบิก')+'</span><span class="it"><b>'+esc(n.message||'มีการลงชื่อในใบเบิก')+'</b><small>'+esc(n.requestNo||n.requestId||'-')+' · '+esc(n.roleLabel||'')+(n.signer?' · '+esc(n.signer):'')+' · '+(n.createdAt?timeAgo(n.createdAt):'')+'</small></span><span class="go">ไปใบเบิก ›</span></button>');
     });
   }
   st.reqs.forEach(function(r){
@@ -13366,6 +13554,12 @@ function renderDrawer(st){
   $('dbody').innerHTML=rows.length?rows.join(''):'<div class="empty">ยังไม่มีรายการค้าง — ทุกอย่างเรียบร้อย ✅</div>';
   $('dbody').querySelectorAll('[data-sign-doc]').forEach(function(button){
     button.addEventListener('click',function(){jumpSign(this.getAttribute('data-sign-doc')||'',this.getAttribute('data-sign-id')||'')});
+  });
+  $('dbody').querySelectorAll('[data-request-sign-id]').forEach(function(button){
+    button.addEventListener('click',function(){
+      markSignRead(this.getAttribute('data-sign-id')||'');
+      jump('req',this.getAttribute('data-request-sign-id')||'');
+    });
   });
 }
 function toggleDrawer(force){
@@ -13779,6 +13973,10 @@ const LOG_PATH = "garage18w/access_logs";
 const ERP_PATH = "garage18w/erp_data";
 const ONLINE_USERS_PATH = "garage18w/online_users";
 const SIGN_NOTIFICATIONS_PATH = "garage18w/sign_notifications";
+const PARTS_REQUESTS_PATH = "garage18w/parts_requests";
+const PARTS_SIGN_NOTIFICATIONS_PATH = "garage18w/parts_sign_notifications";
+const PARTS_BUS_KEY = "pgs_parts_bus_v1";
+const PARTS_CFG_KEY = "pgs_bridge_cfg_v1";
 const GARAGE_STORE_ZONES = {
   f1: { key: "garage18w_garage_store_f1_v1", path: "garage18w/garage_store_f1" },
   f5: { key: "garage18w_parts_hold_f5_v1", path: "garage18w/parts_hold_f5" }
@@ -13813,6 +14011,8 @@ let onlineServerTimeOffset = 0;
 let onlinePageHidden = false;
 let stopErpListener = null;
 let stopSignNotificationListener = null;
+let stopPartsRequestListener = null;
+let stopPartsSignNotificationListener = null;
 let erpScanTimer = null;
 let erpSyncReady = false;
 let erpRemoteState = new Map();
@@ -13821,6 +14021,8 @@ let erpRetryAt = new Map();
 const erpWriterId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const signWriterId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const signNotificationIds = new Set();
+const partsRequestRemoteUpdatedAt = new Map();
+const partsSignNotificationIds = new Set();
 
 function isErpStorageKey(key) {
   return !!key && key.indexOf("pgs_presence_") !== 0 && key.indexOf("firebase:") !== 0 &&
@@ -14347,6 +14549,120 @@ function reportSignNotificationError(error) {
   if (typeof window.toast === "function") window.toast("บันทึกแจ้งเตือนลายเซ็นไม่สำเร็จ");
 }
 
+function partsRequestRoomKey() {
+  return String(signNotificationRoom()).replace(/[^A-Za-z0-9_-]/g, "").toUpperCase() || "GARAGE18W";
+}
+
+function readPartsRequestBus() {
+  try {
+    const value = JSON.parse(localStorage.getItem(PARTS_BUS_KEY) || "{}");
+    return value && typeof value === "object" ? value : {};
+  } catch (error) {
+    console.error("Parts request local data could not be read", error);
+    return {};
+  }
+}
+
+function mergePartsRequest(localRequest, remoteRequest) {
+  const localAt = Number(localRequest && localRequest.updatedAt) || 0;
+  const remoteAt = Number(remoteRequest && remoteRequest.updatedAt) || 0;
+  const merged = Object.assign({}, localAt > remoteAt ? remoteRequest : localRequest, localAt > remoteAt ? localRequest : remoteRequest);
+  const signatures = Object.assign({}, localRequest && localRequest.signatures || {}, remoteRequest && remoteRequest.signatures || {});
+  const updatedAt = Object.assign({}, localRequest && localRequest.signatureUpdatedAt || {}, remoteRequest && remoteRequest.signatureUpdatedAt || {});
+  ["department", "milerete", "preApprovedBy"].forEach(function (key) {
+    if (typeof merged[key] === "undefined") merged[key] = localRequest && localRequest[key] || remoteRequest && remoteRequest[key];
+  });
+  ["dateFulfilled", "fulfilledBy", "checkedBy", "approvedBy"].forEach(function (key) {
+    const localSignatureAt = Number(localRequest && localRequest.signatureUpdatedAt && localRequest.signatureUpdatedAt[key]) || 0;
+    const remoteSignatureAt = Number(remoteRequest && remoteRequest.signatureUpdatedAt && remoteRequest.signatureUpdatedAt[key]) || 0;
+    if (localSignatureAt > remoteSignatureAt) {
+      signatures[key] = localRequest.signatures && localRequest.signatures[key] || "";
+      updatedAt[key] = localSignatureAt;
+    } else if (remoteSignatureAt > localSignatureAt) {
+      signatures[key] = remoteRequest.signatures && remoteRequest.signatures[key] || "";
+      updatedAt[key] = remoteSignatureAt;
+    }
+  });
+  merged.signatures = signatures;
+  merged.signatureUpdatedAt = updatedAt;
+  return merged;
+}
+
+function reportPartsRequestSyncError(error) {
+  console.error("Firebase parts request sync failed", error);
+  const status = document.getElementById("authSyncStatus");
+  status.textContent = "ซิงก์ใบเบิก/ลายเซ็นไม่สำเร็จ";
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
+}
+
+window.savePartsRequestRecord = async function (request) {
+  if (!db || !auth || !auth.currentUser) {
+    const error = new Error("ต้องเข้าสู่ระบบก่อนซิงก์ใบเบิกไป Firebase");
+    error.code = "auth/no-current-user";
+    reportPartsRequestSyncError(error);
+    return false;
+  }
+  if (!request || !request.id || !request.room) {
+    reportPartsRequestSyncError(new Error("ข้อมูลใบเบิกไม่ครบสำหรับซิงก์ Firebase"));
+    return false;
+  }
+  const path = PARTS_REQUESTS_PATH + "/" + partsRequestRoomKey() + "/" + String(request.id);
+  const record = Object.assign({}, request, { firebaseUpdatedBy: auth.currentUser.uid });
+  try {
+    await set(ref(db, path), record);
+    partsRequestRemoteUpdatedAt.set(String(request.id), Number(request.updatedAt) || Date.now());
+    return true;
+  } catch (error) {
+    reportPartsRequestSyncError(error);
+    return false;
+  }
+};
+
+window.publishPartsRequestSignNotification = async function (payload) {
+  if (!db || !auth || !auth.currentUser) {
+    const error = new Error("ต้องเข้าสู่ระบบก่อนซิงก์แจ้งเตือนลายเซ็นใบเบิก");
+    error.code = "auth/no-current-user";
+    reportPartsRequestSyncError(error);
+    return false;
+  }
+  if (!payload || !payload.requestId || !Array.isArray(payload.changedFields) || !payload.changedFields.length) {
+    reportPartsRequestSyncError(new Error("ข้อมูลแจ้งเตือนลายเซ็นใบเบิกไม่ครบ"));
+    return false;
+  }
+  const user = auth.currentUser;
+  const names = payload.changedFields.map(function (field) {
+    return String(field.label || "ลงชื่อ") + (field.name ? " (" + String(field.name) + ")" : "");
+  });
+  const message = "✍️ [งานอู่ ↔ สโตร์] ใบเบิก " + String(payload.requestNo || payload.requestId) + " มีการลงชื่อ: " + names.join(", ");
+  const notificationRef = push(ref(db, PARTS_SIGN_NOTIFICATIONS_PATH + "/" + partsRequestRoomKey()));
+  const notification = {
+    kind: "parts_request_sign",
+    requestId: String(payload.requestId),
+    requestNo: String(payload.requestNo || payload.requestId),
+    plate: String(payload.plate || ""),
+    changedFields: payload.changedFields.slice(0, 4).map(function (field) {
+      return { key: String(field.key || ""), label: String(field.label || ""), name: String(field.name || "") };
+    }),
+    message: message,
+    room: signNotificationRoom(),
+    source: payload.source === "store" ? "store" : "garage",
+    acknowledged: false,
+    actorUid: user.uid,
+    actorEmail: user.email || "",
+    writerId: signWriterId,
+    createdAt: Date.now(),
+    timestamp: serverTimestamp()
+  };
+  try {
+    await set(notificationRef, notification);
+    return true;
+  } catch (error) {
+    reportPartsRequestSyncError(error);
+    return false;
+  }
+};
+
 window.publishSignNotification = async function (payload) {
   if (!db || !auth || !auth.currentUser) {
     const error = new Error("ต้องเข้าสู่ระบบก่อนซิงก์แจ้งเตือนลายเซ็น");
@@ -14411,27 +14727,32 @@ window.publishSignNotification = async function (payload) {
 window.acknowledgeSignNotification = async function (notificationId) {
   const user = auth && auth.currentUser;
   const notification = signNotifications.find(function (item) { return item.id === String(notificationId || ""); });
+  const partsNotification = (window.partsRequestSignNotifications || []).find(function (item) { return item.id === String(notificationId || ""); });
   if (!db || !user) {
     const error = new Error("ต้องเข้าสู่ระบบก่อนรับทราบแจ้งเตือนลายเซ็น");
     error.code = "auth/no-current-user";
     reportSignNotificationError(error);
     return false;
   }
-  if (!notification) {
+  if (!notification && !partsNotification) {
     const error = new Error("ไม่พบรายการแจ้งเตือนลายเซ็นที่ต้องการรับทราบ");
     reportSignNotificationError(error);
     return false;
   }
-  if (signAcknowledged(notification)) return true;
+  const target = notification || partsNotification;
+  if (signAcknowledged(target)) return true;
   const acknowledgedAt = Date.now();
   try {
-    await update(ref(db, SIGN_NOTIFICATIONS_PATH + "/" + notification.id), {
+    const path = notification
+      ? SIGN_NOTIFICATIONS_PATH + "/" + notification.id
+      : PARTS_SIGN_NOTIFICATIONS_PATH + "/" + partsRequestRoomKey() + "/" + partsNotification.id;
+    await update(ref(db, path), {
       acknowledged: true,
       acknowledgedAt: acknowledgedAt,
       acknowledgedBy: user.email || "",
       acknowledgedUid: user.uid
     });
-    Object.assign(notification, {
+    Object.assign(target, {
       acknowledged: true,
       acknowledgedAt: acknowledgedAt,
       acknowledgedBy: user.email || "",
@@ -14455,7 +14776,8 @@ window.acknowledgeAllSignNotifications = async function () {
     return false;
   }
   const pending = signNotifications.filter(function (item) { return !signAcknowledged(item) && item.id; });
-  if (!pending.length) return true;
+  const pendingParts = (window.partsRequestSignNotifications || []).filter(function (item) { return !signAcknowledged(item) && item.id; });
+  if (!pending.length && !pendingParts.length) return true;
   const acknowledgedAt = Date.now();
   const changes = {};
   pending.forEach(function (item) {
@@ -14464,9 +14786,27 @@ window.acknowledgeAllSignNotifications = async function () {
     changes[item.id + "/acknowledgedBy"] = user.email || "";
     changes[item.id + "/acknowledgedUid"] = user.uid;
   });
+  const partsChanges = {};
+  pendingParts.forEach(function (item) {
+    partsChanges[item.id + "/acknowledged"] = true;
+    partsChanges[item.id + "/acknowledgedAt"] = acknowledgedAt;
+    partsChanges[item.id + "/acknowledgedBy"] = user.email || "";
+    partsChanges[item.id + "/acknowledgedUid"] = user.uid;
+  });
   try {
-    await update(ref(db, SIGN_NOTIFICATIONS_PATH), changes);
+    const writes = [];
+    if (pending.length) writes.push(update(ref(db, SIGN_NOTIFICATIONS_PATH), changes));
+    if (pendingParts.length) writes.push(update(ref(db, PARTS_SIGN_NOTIFICATIONS_PATH + "/" + partsRequestRoomKey()), partsChanges));
+    await Promise.all(writes);
     pending.forEach(function (item) {
+      Object.assign(item, {
+        acknowledged: true,
+        acknowledgedAt: acknowledgedAt,
+        acknowledgedBy: user.email || "",
+        acknowledgedUid: user.uid
+      });
+    });
+    pendingParts.forEach(function (item) {
       Object.assign(item, {
         acknowledged: true,
         acknowledgedAt: acknowledgedAt,
@@ -14482,6 +14822,117 @@ window.acknowledgeAllSignNotifications = async function () {
     return false;
   }
 };
+
+function stopPartsRequestSync() {
+  if (stopPartsRequestListener) {
+    stopPartsRequestListener();
+    stopPartsRequestListener = null;
+  }
+  partsRequestRemoteUpdatedAt.clear();
+}
+
+function syncPartsRequestsFromLocal() {
+  if (!db || !auth || !auth.currentUser) return;
+  const bus = readPartsRequestBus();
+  const requests = bus.requests && typeof bus.requests === "object" ? bus.requests : {};
+  Object.keys(requests).forEach(function (id) {
+    const request = requests[id];
+    if (!request || !request.id || (request.room && request.room !== signNotificationRoom())) return;
+    const updatedAt = Number(request.updatedAt) || 0;
+    if (updatedAt <= (partsRequestRemoteUpdatedAt.get(String(id)) || 0)) return;
+    const record = Object.assign({}, request, { firebaseUpdatedBy: auth.currentUser.uid });
+    set(ref(db, PARTS_REQUESTS_PATH + "/" + partsRequestRoomKey() + "/" + String(id)), record).then(function () {
+      partsRequestRemoteUpdatedAt.set(String(id), updatedAt);
+    }).catch(reportPartsRequestSyncError);
+  });
+}
+
+function startPartsRequestSync() {
+  stopPartsRequestSync();
+  const requestPath = PARTS_REQUESTS_PATH + "/" + partsRequestRoomKey();
+  stopPartsRequestListener = onValue(ref(db, requestPath), function (snapshot) {
+    const bus = readPartsRequestBus();
+    bus.requests = bus.requests && typeof bus.requests === "object" ? bus.requests : {};
+    let changed = false;
+    const remoteIds = new Set();
+    snapshot.forEach(function (child) {
+      const remote = child.val();
+      if (!remote || !remote.id) return;
+      const id = String(child.key);
+      remoteIds.add(id);
+      const local = bus.requests[id];
+      const merged = local ? mergePartsRequest(local, remote) : remote;
+      merged.id = id;
+      partsRequestRemoteUpdatedAt.set(id, Number(remote.updatedAt) || 0);
+      if (!local || JSON.stringify(local) !== JSON.stringify(merged)) {
+        bus.requests[id] = merged;
+        changed = true;
+      }
+      if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+        const record = Object.assign({}, merged, { firebaseUpdatedBy: auth.currentUser.uid });
+        set(ref(db, requestPath + "/" + id), record).then(function () {
+          partsRequestRemoteUpdatedAt.set(id, Number(merged.updatedAt) || 0);
+        }).catch(reportPartsRequestSyncError);
+      }
+    });
+    if (changed) {
+      bus.updatedAt = Date.now();
+      try {
+        localStorage.setItem(PARTS_BUS_KEY, JSON.stringify(bus));
+      } catch (error) {
+        reportPartsRequestSyncError(error);
+      }
+    }
+    Object.keys(bus.requests).forEach(function (id) {
+      if (!remoteIds.has(id)) partsRequestRemoteUpdatedAt.set(id, 0);
+    });
+    syncPartsRequestsFromLocal();
+  }, reportPartsRequestSyncError);
+}
+
+function stopPartsSignNotificationSync() {
+  if (stopPartsSignNotificationListener) {
+    stopPartsSignNotificationListener();
+    stopPartsSignNotificationListener = null;
+  }
+  partsSignNotificationIds.clear();
+  window.partsRequestSignNotifications = [];
+  recomputeSignUnread();
+  if (typeof window.updateBadges === "function") window.updateBadges(false);
+}
+
+function startPartsSignNotificationSync() {
+  stopPartsSignNotificationSync();
+  let firstSnapshot = true;
+  const notificationPath = PARTS_SIGN_NOTIFICATIONS_PATH + "/" + partsRequestRoomKey();
+  stopPartsSignNotificationListener = onValue(query(ref(db, notificationPath), limitToLast(60)), function (snapshot) {
+    const rows = [], nextIds = new Set();
+    snapshot.forEach(function (child) {
+      const record = child.val();
+      if (!record || (record.room && record.room !== signNotificationRoom())) return;
+      const item = Object.assign({ id: child.key }, record);
+      rows.push(item);
+      if (!firstSnapshot && !partsSignNotificationIds.has(child.key) && item.writerId !== signWriterId && item.message && typeof window.toast === "function") window.toast(item.message);
+      nextIds.add(child.key);
+    });
+    partsSignNotificationIds.clear();
+    nextIds.forEach(function (id) { partsSignNotificationIds.add(id); });
+    firstSnapshot = false;
+    rows.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+    window.partsRequestSignNotifications = rows.slice(0, 30);
+    recomputeSignUnread();
+    if (typeof window.updateBadges === "function") window.updateBadges(false);
+  }, reportPartsRequestSyncError);
+}
+
+window.addEventListener("storage", function (event) {
+  if (!auth || !auth.currentUser) return;
+  if (!event.key || event.key === PARTS_BUS_KEY) syncPartsRequestsFromLocal();
+  if (event.key === PARTS_CFG_KEY) {
+    startPartsRequestSync();
+    startPartsSignNotificationSync();
+  }
+});
 
 function stopSignNotificationSync() {
   if (stopSignNotificationListener) {
@@ -14709,6 +15160,8 @@ try {
       startErpSync();
       startGarageStoreSync();
       startSignNotificationSync();
+      startPartsRequestSync();
+      startPartsSignNotificationSync();
       getIdTokenResult(user).then(function (token) {
         if (!auth || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
         const claims = token.claims || {};
@@ -14726,6 +15179,8 @@ try {
       stopErpSync();
       stopGarageStoreSync();
       stopSignNotificationSync();
+      stopPartsRequestSync();
+      stopPartsSignNotificationSync();
       window.hideAuthHistory();
       document.getElementById("authDisplayName").textContent = "";
       document.getElementById("authDisplayRole").textContent = "";
