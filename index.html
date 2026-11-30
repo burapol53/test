@@ -450,6 +450,8 @@ body.auth-ok #authScreen{display:none}
             #viewHandover select,
             #viewParts input:not([type="checkbox"]):not([type="radio"]),
             #viewParts select,
+            #viewGarageStore input:not([type="checkbox"]):not([type="radio"]),
+            #viewGarageStore select,
             #tireModal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
             #tireModal select {
                 min-height: 42px;
@@ -468,7 +470,8 @@ body.auth-ok #authScreen{display:none}
             #viewHandover > div.bg-white,
             #viewDaily > div.bg-white,
             #viewMonthly > div.bg-white,
-            #viewParts > div.bg-white {
+            #viewParts > div.bg-white,
+            #viewGarageStore > div.bg-white {
                 padding: 12px !important;
                 border-radius: 14px !important;
             }
@@ -912,6 +915,15 @@ body.auth-ok #authScreen{display:none}
                             <i class="fa-solid fa-boxes-packing text-sm md:text-base w-4 text-center shrink-0"></i>
                             <span>เบิกอะไหล่</span>
                             <span id="partsTabBadge" class="hidden max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-red-600 text-white text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
+                        </button>
+                        <button onclick="switchMainTab('garageStore')" id="tabBtnGarageStore" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-center md:text-left text-[11px] md:text-sm font-medium transition-all text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
+                            <i class="fa-solid fa-warehouse text-sm md:text-base w-4 text-center shrink-0"></i>
+                            <span>สโตร์อู่ (F1)</span>
+                        </button>
+                        <button onclick="switchMainTab('garageStoreF5')" id="tabBtnGarageStoreF5" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-center md:text-left text-[11px] md:text-sm font-medium transition-all text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
+                            <i class="fa-solid fa-box-archive text-sm md:text-base w-4 text-center shrink-0"></i>
+                            <span>ที่พักอะไหล่ (F5)</span>
+                            <span id="garageF5MenuBadge" class="hidden max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-orange-600 text-white text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
                         </button>
                     </nav>
                 </div>
@@ -2247,6 +2259,120 @@ body.auth-ok #authScreen{display:none}
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
                 <h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-receipt text-blue-500"></i>ใบเบิกที่ส่งไปสโตร์</h3>
                 <div id="pgsMyReqs" class="mt-3 space-y-2"></div>
+            </div>
+        </section>
+
+        <section id="viewGarageStore" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-warehouse"></i></div>
+                    <div class="min-w-0">
+                        <h2 id="garageStoreTitle" class="font-bold text-slate-800 text-base sm:text-lg">สโตร์อู่ (F1)</h2>
+                        <p id="garageStoreDescription" class="text-xs text-slate-500">จัดการอะไหล่กลุ่ม A ที่ใช้บ่อยสำหรับงานซ่อมในโซน F1</p>
+                    </div>
+                </div>
+                <div id="garageStoreSyncStatus" role="status" aria-live="polite" class="mt-3 text-xs text-slate-500">ข้อมูลบันทึกในเครื่องและซิงก์ Firebase เมื่อเข้าสู่ระบบ</div>
+            </div>
+
+            <div id="garageF1Summary" class="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-amber-900">🧰 โซน F1 · สโตร์อู่ / กลุ่ม A</h3>
+                        <span id="garageF1LowCount" class="text-xs font-bold rounded-full bg-white border border-amber-300 px-2 py-1 text-amber-800">0 รายการต้องเติม</span>
+                    </div>
+                    <div class="mt-2 text-sm text-amber-900">รายการอะไหล่ใน F1 <b id="garageF1ItemCount">0</b> รายการ</div>
+                    <div id="garageF1LowSummary" class="mt-1 text-xs text-amber-800">ยังไม่มีรายการต่ำกว่า Min</div>
+            </div>
+            <div id="garageF5Summary" class="hidden rounded-2xl border border-sky-300 bg-sky-50 p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sky-900">⏸️ โซน F5 · ที่พักอะไหล่</h3>
+                        <span id="garageF5ItemCount" class="text-xs font-bold rounded-full bg-white border border-sky-300 px-2 py-1 text-sky-800">0 รายการพัก</span>
+                    </div>
+                    <div class="mt-2 text-sm text-sky-900">อะไหล่ที่ยังพักอยู่ <b id="garageF5ByVehicleCount">0</b> รายการ</div>
+                    <div id="garageF5ByVehicle" class="mt-1 text-xs text-sky-800">ยังไม่มีอะไหล่พักค้าง</div>
+            </div>
+
+            <div id="garageF1Panel" class="space-y-3">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-3">ตั้งค่ารายการอะไหล่กลุ่ม A ประจำโซน F1</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                        <label class="text-xs font-bold text-slate-600 lg:col-span-2">ค้นหาอะไหล่จากฐานข้อมูล
+                            <input id="garageF1Part" list="garageF1PartList" autocomplete="off" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="พิมพ์รหัสหรือชื่ออะไหล่">
+                            <datalist id="garageF1PartList"></datalist>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">คงเหลือใน F1
+                            <input id="garageF1Qty" type="number" min="0" step="any" value="0" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">จุดขั้นต่ำ (Min)
+                            <input id="garageF1Min" type="number" min="0" step="any" value="1" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        </label>
+                    </div>
+                    <button type="button" onclick="GarageStoreF1F5.saveF1()" class="mt-3 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold"><i class="fa-solid fa-plus mr-1"></i>เพิ่ม / บันทึกรายการ F1</button>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-3">รายการอะไหล่ในสโตร์อู่ F1</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full min-w-[1050px] text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600"><tr><th class="p-2">อะไหล่</th><th class="p-2">คงเหลือ / Min</th><th class="p-2">จำนวนใช้ด่วน</th><th class="p-2">ทะเบียนรถ / ใบงาน</th><th class="p-2">ดำเนินการ</th></tr></thead>
+                            <tbody id="garageF1Rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="garageF5Panel" class="hidden space-y-3">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-3">บันทึกอะไหล่เข้าพักที่โซน F5</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <label class="text-xs font-bold text-slate-600">รายการอะไหล่
+                            <div id="garageF5PartPicker" class="relative mt-1">
+                                <input id="garageF5Part" autocomplete="off" aria-autocomplete="list" aria-controls="garageF5PartSuggestions" aria-expanded="false" oninput="GarageStoreF1F5.searchF5Parts(this.value)" onfocus="GarageStoreF1F5.searchF5Parts(this.value)" onblur="setTimeout(GarageStoreF1F5.hideF5PartSuggestions,150)" onkeydown="GarageStoreF1F5.handleF5PartKey(event)" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="พิมพ์ชื่อหรือรหัสอะไหล่">
+                                <div id="garageF5PartSuggestions" role="listbox" class="hidden absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-xl"></div>
+                            </div>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">จำนวนที่เหลือ
+                            <input id="garageF5Qty" type="number" min="0.01" step="any" value="1" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">ทะเบียนรถ (หัว)
+                            <input id="garageF5Plate" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="เช่น 71-0732">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">ทะเบียนรถ (หาง)
+                            <input id="garageF5Trailer" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="ถ้ามี">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">อ้างอิงใบงาน
+                            <input id="garageF5Job" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="เลขที่ใบงาน">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">สถานะ
+                            <select id="garageF5Status" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm">
+                                <option>ใช้ไม่หมด-เก็บไว้ใช้ต่อ</option>
+                                <option>พักรอประกอบตามใบงาน</option>
+                                <option>รอส่งคืนสโตร์หลัก</option>
+                            </select>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">ชื่อผู้พัก
+                            <input id="garageF5Holder" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="ชื่อผู้บันทึก">
+                        </label>
+                        <label class="text-xs font-bold text-slate-600 sm:col-span-2">หมายเหตุ
+                            <input id="garageF5Note" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" placeholder="รายละเอียดเพิ่มเติม">
+                        </label>
+                    </div>
+                    <button type="button" onclick="GarageStoreF1F5.addF5()" class="mt-3 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold"><i class="fa-solid fa-box-archive mr-1"></i>บันทึกเข้าพัก F5</button>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">
+                    <div class="mb-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <h3 class="font-bold text-slate-800">รายการอะไหล่ในโซน F5</h3>
+                        <label class="relative sm:ml-auto w-full sm:max-w-sm">
+                            <span class="sr-only">ค้นหารายการพัก F5</span>
+                            <input id="garageF5Filter" type="search" oninput="GarageStoreF1F5.filterF5(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="ค้นหาชื่ออะไหล่ / ทะเบียน / ใบงาน / ผู้พัก">
+                        </label>
+                        <span id="garageF5FilterCount" class="text-xs text-slate-500 shrink-0"></span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full min-w-[1050px] text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600"><tr><th class="p-2">อะไหล่ / จำนวน</th><th class="p-2">ทะเบียน / ใบงาน</th><th class="p-2">สถานะ</th><th class="p-2">ผู้พัก / หมายเหตุ</th><th class="p-2">วันที่บันทึก</th><th class="p-2">ดำเนินการ</th></tr></thead>
+                            <tbody id="garageF5Rows"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -8789,8 +8915,8 @@ ${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้ร�
         });
 
         function switchMainTab(tabName) {
-            const views = { inspect: 'viewInspect', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', quote: 'viewQuote' };
-            const btns = { inspect: 'tabBtnInspect', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', quote: 'tabBtnQuote' };
+            const views = { inspect: 'viewInspect', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', garageStore: 'viewGarageStore', garageStoreF5: 'viewGarageStore', quote: 'viewQuote' };
+            const btns = { inspect: 'tabBtnInspect', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', garageStore: 'tabBtnGarageStore', garageStoreF5: 'tabBtnGarageStoreF5', quote: 'tabBtnQuote' };
             const activeCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-bold transition-all whitespace-nowrap bg-red-600 text-white shadow-sm md:w-full cursor-pointer';
             const inactiveCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer';
             if (!views[tabName]) tabName = 'history';
@@ -8799,7 +8925,13 @@ ${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้ร�
                 const v = document.getElementById(views[k]);
                 const b = document.getElementById(btns[k]);
                 if (v) v.classList.add('hidden');
-                if (b) b.className = k === tabName ? activeCls : inactiveCls;
+                if (b) {
+                    b.className = k === tabName ? activeCls : inactiveCls;
+                    if (k === 'garageStore' || k === 'garageStoreF5') {
+                        b.classList.remove('whitespace-nowrap');
+                        b.classList.add('text-center', 'md:text-left');
+                    }
+                }
             });
             const view = document.getElementById(views[tabName]);
             if (view) view.classList.remove('hidden');
@@ -8810,6 +8942,7 @@ ${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้ร�
             else if (tabName === 'monthly') renderMonthlySummaryView();
             else if (tabName === 'history') renderHistoryList();
             else if (tabName === 'parts' && window.PGSParts) PGSParts.render();
+            else if ((tabName === 'garageStore' || tabName === 'garageStoreF5') && window.GarageStoreF1F5) GarageStoreF1F5.render(tabName === 'garageStoreF5' ? 'f5' : 'f1');
             else if (tabName === 'quote' && window.QG) QG.render();
         }
 
@@ -9763,6 +9896,12 @@ function makeRequest(payload){
   relaySend('req',r);
   return r;
 }
+function notifyStoreF5Return(payload){
+  const now=Date.now();
+  const n=Object.assign({id:nid('F5'),type:'notice',room:cfg.room,createdAt:now,updatedAt:now,from:'garage',kind:'f5_return',unreadGarage:false,unreadStore:true,lines:[]},payload);
+  mutate(s=>{s.notices[n.id]=n});
+  return n;
+}
 function updateItem(box,id,patch,kind){
   let out=null;
   mutate(s=>{const n=s[box][id];if(!n)return;Object.assign(n,patch,{updatedAt:Date.now()});out=n});
@@ -9989,7 +10128,7 @@ function checkNewNotices(){
 function renderNotices(){
   const el=document.getElementById('pgsNotices');
   if(!el)return;
-  const L=vis(state.notices).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,25);
+  const L=vis(state.notices).filter(n=>n.kind!=='f5_return').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,25);
   checkNewNotices();
   if(!L.length){
     el.innerHTML='<div class="text-xs text-slate-400 bg-slate-50 rounded-xl p-6 text-center border border-dashed border-slate-200">ยังไม่มีแจ้งเตือนจากสโตร์/จัดซื้อ — เมื่อมีแจ้งของถึงหรืออนุมัติใบเสนอราคา จะแสดงที่นี่</div>';
@@ -10152,7 +10291,7 @@ function quoteRequest(payload){
   renderReqs();setBadges();
   return r;
 }
-window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest};
+window.PGSParts={render:renderAll,partHint:partHint,addLine:addLine,setQty:setQty,removeLine:removeLine,submitReq:submitReq,markRead:markRead,markAllRead:markAllRead,cancel:cancel,saveCfg:saveCfg,syncNow:syncNow,unreadCount:unreadCount,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,goParts:goParts,jobRef:applyJobRef,quoteRequest:quoteRequest,notifyStoreF5Return:notifyStoreF5Return};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -11226,7 +11365,7 @@ window.QG={render:render,newDoc:newDoc,openDoc:openDoc,back:back,del:del,delCur:
  labAdd:labAdd,labSet:labSet,labAppr:labAppr,labDel:labDel,labRate:labRate,labDraftLookup:labDraftLookup,labDraftCalc:labDraftCalc,labDraftPriceChanged:labDraftPriceChanged,labDraftAmountChanged:labDraftAmountChanged,
  partAdd:partAdd,partSet:partSet,partAppr:partAppr,partDel:partDel,partLookup:partLookup,partNameInput:partNameInput,
  partDraftLookup:partDraftLookup,partDraftQtyChanged:partDraftQtyChanged,partDraftBuyChanged:partDraftBuyChanged,partDraftPriceChanged:partDraftPriceChanged,partDraftAmountChanged:partDraftAmountChanged,partDraftCalc:partDraftCalc,
- printDoc:printDoc,printFrom:printFrom,saveNow:saveNow,recalc:recalc,
+ printDoc:printDoc,printFrom:printFrom,saveNow:saveNow,recalc:recalc,partCatalog:function(){return storeIdx().items.map(function(part){return {code:part.c,name:part.n,unit:part.u||'',stock:part.st,source:part.src||''}})},
  adminPanel:adminPanel,adminClose:adminClose,adminLogin:adminLogin,adminSetup:adminSetup,adminChangeView:admChangeView,adminChange:adminChange,adminResetView:admResetView,adminReset:adminReset,adminResetDefault:adminResetDefault,lockAdmin:lockAdmin};
 
 customers();badge();
@@ -11242,6 +11381,331 @@ window.addEventListener('storage',function(e){
   badge();
  }
 });
+})();
+<\/script>
+<script>
+(function(){
+'use strict';
+const F1_KEY='garage18w_garage_store_f1_v1',F5_KEY='garage18w_parts_hold_f5_v1';
+const F1_DEFAULT={version:1,items:[],movements:[],updatedAt:0};
+const F5_DEFAULT={version:1,holds:[],updatedAt:0};
+const escHtml=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const number=value=>Number(value||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const timeText=value=>value?new Date(value).toLocaleString('th-TH'):'-';
+function read(key,fallback){
+ try{const value=JSON.parse(localStorage.getItem(key)||'null');return value&&typeof value==='object'?value:fallback}
+ catch(error){console.error('Garage store local data read failed',error);return fallback}
+}
+function normalizedF1(value){
+ value=value&&typeof value==='object'?value:{};
+ return {version:1,items:Array.isArray(value.items)?value.items:[],movements:Array.isArray(value.movements)?value.movements:[],updatedAt:Number(value.updatedAt)||0};
+}
+function normalizedF5(value){
+ value=value&&typeof value==='object'?value:{};
+ return {version:1,holds:Array.isArray(value.holds)?value.holds:[],updatedAt:Number(value.updatedAt)||0};
+}
+let f1=normalizedF1(read(F1_KEY,F1_DEFAULT)),f5=normalizedF5(read(F5_KEY,F5_DEFAULT)),activeTab='f1',f5SearchFilter='',f5SearchResults=[],f5SelectedPart=null,f5SuggestionIndex=0;
+function masterParts(){
+ return (typeof EXCEL_PARTS!=='undefined'&&Array.isArray(EXCEL_PARTS)?EXCEL_PARTS:[]).map(row=>({
+  code:String(row[0]||'').trim(),name:String(row[1]||'').trim(),category:String(row[2]||'').trim(),stock:Number(row[3])||0,unit:String(row[4]||'').trim(),uses:Number(row[5])||0
+ })).filter(part=>part.code&&part.name);
+}
+function resolvePart(input,allowCustom){
+ const value=String(input||'').trim();if(!value)return null;
+ const parts=masterParts(),code=value.split(/\s+/)[0];
+ let found=parts.find(part=>part.code===code);
+ if(!found)found=parts.find(part=>part.name.toLowerCase()===value.toLowerCase());
+ if(!found)found=parts.find(part=>part.name.toLowerCase().includes(value.toLowerCase()));
+ if(found)return found;
+ return allowCustom?{code:'',name:value,category:'',unit:'',uses:0}:null;
+}
+function f5PartCatalog(){
+ if(window.QG&&typeof QG.partCatalog==='function'){
+  const parts=QG.partCatalog();
+  if(Array.isArray(parts)&&parts.length)return parts;
+ }
+ return masterParts().map(part=>({code:part.code,name:part.name,unit:part.unit,stock:part.stock,source:'Excel'}));
+}
+function hideF5PartSuggestions(){
+ const box=document.getElementById('garageF5PartSuggestions'),input=document.getElementById('garageF5Part');
+ if(box)box.classList.add('hidden');
+ if(input)input.setAttribute('aria-expanded','false');
+}
+function searchF5Parts(value){
+ const query=String(value||'').trim().toLocaleLowerCase();
+ const input=document.getElementById('garageF5Part'),box=document.getElementById('garageF5PartSuggestions');
+ if(f5SelectedPart&&f5SelectedPart.value!==String(value||''))f5SelectedPart=null;
+ if(!input||!box)return;
+ if(!query){f5SearchResults=[];box.innerHTML='';hideF5PartSuggestions();return}
+ f5SearchResults=f5PartCatalog().filter(part=>{
+  const text=(String(part.code||'')+' '+String(part.name||'')).toLocaleLowerCase();
+  return text.includes(query);
+ }).sort((a,b)=>{
+  const aCode=String(a.code||'').toLocaleLowerCase(),bCode=String(b.code||'').toLocaleLowerCase();
+  const aName=String(a.name||'').toLocaleLowerCase(),bName=String(b.name||'').toLocaleLowerCase();
+  const aRank=aCode===query?0:aCode.startsWith(query)?1:aName.startsWith(query)?2:3;
+  const bRank=bCode===query?0:bCode.startsWith(query)?1:bName.startsWith(query)?2:3;
+  return aRank-bRank||aName.localeCompare(bName,'th');
+ }).slice(0,10);
+ f5SuggestionIndex=0;
+ box.innerHTML=f5SearchResults.length?f5SearchResults.map((part,index)=>{
+  const stock=Number.isFinite(Number(part.stock))?number(part.stock):'-';
+  return '<button type="button" role="option" aria-selected="false" onclick="GarageStoreF1F5.selectF5Part('+index+')" class="block w-full border-b border-slate-100 px-3 py-2 text-left hover:bg-sky-50 focus:bg-sky-50 focus:outline-none">'
+   +'<span class="block text-sm font-bold text-slate-800">'+escHtml(part.name||'')+'</span>'
+   +'<span class="block text-xs text-slate-500">'+escHtml(part.code||'')+(part.unit?' · หน่วย '+escHtml(part.unit):'')+' · คงเหลือ '+stock+(part.source?' · '+escHtml(part.source):'')+'</span>'
+   +'</button>';
+ }).join(''):'<div role="status" class="px-3 py-2 text-xs text-slate-500">ไม่พบในฐานข้อมูล · ยังพิมพ์ชื่ออะไหล่เองได้</div>';
+ box.classList.remove('hidden');
+ input.setAttribute('aria-expanded','true');
+}
+function selectF5Part(index){
+ const part=f5SearchResults[index],input=document.getElementById('garageF5Part');
+ if(!part||!input)return;
+ const value=part.code?String(part.code)+' '+String(part.name||''):String(part.name||'');
+ f5SelectedPart={part:part,value:value};
+ input.value=value;
+ hideF5PartSuggestions();
+}
+function handleF5PartKey(event){
+ if(event.key==='Escape'){hideF5PartSuggestions();return}
+ if(event.key==='ArrowDown'&&f5SearchResults.length){event.preventDefault();f5SuggestionIndex=(f5SuggestionIndex+1)%f5SearchResults.length}
+ else if(event.key==='ArrowUp'&&f5SearchResults.length){event.preventDefault();f5SuggestionIndex=(f5SuggestionIndex+f5SearchResults.length-1)%f5SearchResults.length}
+ else if(event.key==='Enter'&&f5SearchResults.length&&!document.getElementById('garageF5PartSuggestions').classList.contains('hidden')){event.preventDefault();selectF5Part(f5SuggestionIndex)}
+ const options=document.querySelectorAll('#garageF5PartSuggestions [role="option"]');
+ options.forEach((option,index)=>{option.setAttribute('aria-selected',index===f5SuggestionIndex?'true':'false');option.classList.toggle('bg-sky-50',index===f5SuggestionIndex)});
+}
+function setStatus(message,isError){
+ const el=document.getElementById('garageStoreSyncStatus');
+ if(el){el.textContent=message||'';el.className='mt-3 text-xs '+(isError?'text-rose-700':'text-slate-500')}
+}
+function toast(message,isWarning){
+ if(typeof showToast==='function')showToast(message,!!isWarning);
+ else alert(message);
+}
+function saveLocal(zone,next){
+ const key=zone==='f1'?F1_KEY:F5_KEY;
+ next.updatedAt=Date.now();
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch(error){console.error('Garage store local save failed',error);setStatus('บันทึกในเครื่องไม่สำเร็จ: '+error.message,true);toast('บันทึกข้อมูลโซน '+zone.toUpperCase()+' ไม่สำเร็จ',true);return false}
+ if(zone==='f1')f1=normalizedF1(next);else f5=normalizedF5(next);
+ render();
+ return true;
+}
+async function syncLocalZone(zone,next){
+ const api=window.parent;
+ if(!api||typeof api.saveGarageStoreData!=='function')throw new Error('ไม่พบตัวเชื่อม Firebase ของระบบหลัก');
+ await api.saveGarageStoreData(zone,next);
+}
+async function commitLocal(zone,next){
+ if(!saveLocal(zone,next))return false;
+ try{
+  await syncLocalZone(zone,zone==='f1'?f1:f5);
+  setStatus('บันทึกและซิงก์ Firebase แล้ว · '+new Date().toLocaleTimeString('th-TH'));
+  return true;
+ }catch(error){
+  console.error('Garage store Firebase sync failed',error);
+  setStatus('บันทึกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ: '+error.message,true);
+  toast('ข้อมูลอยู่ในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ',true);
+  return false;
+ }
+}
+function sortedF1(){
+ return f1.items.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'th'));
+}
+function sortedF5(){
+ return f5.holds.slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+}
+function fillLists(){
+ const parts=masterParts().sort((a,b)=>b.uses-a.uses);
+ ['garageF1PartList'].forEach(id=>{
+  const list=document.getElementById(id);
+  if(list)list.innerHTML=parts.map(part=>'<option value="'+escHtml(part.code+' '+part.name)+'"></option>').join('');
+ });
+}
+function renderSummary(){
+ const items=sortedF1(),low=items.filter(item=>Number(item.qty)<Number(item.minQty));
+ const active=f5.holds.filter(item=>item.status!=='ส่งคืนสโตร์หลักแล้ว'&&item.status!=='เบิกไปใช้ต่อแล้ว');
+ const count=document.getElementById('garageF1ItemCount'),lowCount=document.getElementById('garageF1LowCount'),lowSummary=document.getElementById('garageF1LowSummary');
+ if(count)count.textContent=number(items.length);
+ if(lowCount)lowCount.textContent=number(low.length)+' รายการต้องเติม';
+ if(lowSummary)lowSummary.textContent=low.length?'ต่ำกว่า Min: '+low.slice(0,4).map(item=>item.name+' ('+number(item.qty)+'/'+number(item.minQty)+')').join(' · ')+(low.length>4?' · และอีก '+(low.length-4)+' รายการ':''):'ยังไม่มีรายการต่ำกว่า Min';
+ const menuBadge=document.getElementById('garageF5MenuBadge');
+ if(menuBadge){menuBadge.textContent=number(active.length);menuBadge.classList.toggle('hidden',active.length===0)}
+ const activeCount=document.getElementById('garageF5ItemCount'),byVehicleCount=document.getElementById('garageF5ByVehicleCount'),byVehicle=document.getElementById('garageF5ByVehicle');
+ if(activeCount)activeCount.textContent=number(active.length)+' รายการพัก';
+ if(byVehicleCount)byVehicleCount.textContent=number(active.length);
+ if(byVehicle){
+  const grouped={};
+  active.forEach(item=>{
+   const key=[item.plate,item.trailer,item.jobId].filter(Boolean).join(' / ')||'ไม่ระบุทะเบียน/ใบงาน';
+   grouped[key]=(grouped[key]||0)+1;
+  });
+  const rows=Object.keys(grouped).sort().map(key=>escHtml(key)+' <b>('+grouped[key]+' รายการ)</b>');
+  byVehicle.innerHTML=rows.length?rows.join(' · '):'ยังไม่มีอะไหล่พักค้าง';
+ }
+}
+function renderF1(){
+ const body=document.getElementById('garageF1Rows');if(!body)return;
+ const items=sortedF1();
+ body.innerHTML=items.length?items.map((item,index)=>{
+  const low=Number(item.qty)<Number(item.minQty);
+  return '<tr class="border-b border-slate-100 '+(low?'bg-amber-50':'')+'">'
+   +'<td class="p-2"><div class="font-bold text-slate-800">'+escHtml(item.name)+'</div><div class="text-[10px] text-slate-500">'+escHtml(item.code||'-')+(item.category?' · '+escHtml(item.category):'')+(item.unit?' · '+escHtml(item.unit):'')+'</div></td>'
+   +'<td class="p-2 '+(low?'font-bold text-rose-700':'')+'">'+number(item.qty)+' / '+number(item.minQty)+(low?' · ต้องเติม':'')+'</td>'
+   +'<td class="p-2"><input id="garageF1UseQty'+index+'" type="number" min="0.01" step="any" value="1" class="w-24 rounded-lg border border-slate-300 px-2 py-1"></td>'
+   +'<td class="p-2"><div class="flex gap-1"><input id="garageF1UsePlate'+index+'" class="w-28 rounded-lg border border-slate-300 px-2 py-1" placeholder="ทะเบียน"><input id="garageF1UseJob'+index+'" class="w-28 rounded-lg border border-slate-300 px-2 py-1" placeholder="ใบงาน"></div></td>'
+   +'<td class="p-2"><div class="flex flex-wrap gap-1"><button type="button" onclick="GarageStoreF1F5.useF1('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกใช้ด่วน</button><button type="button" onclick="GarageStoreF1F5.requestF1('+index+')" class="rounded-lg bg-amber-500 px-2.5 py-1.5 text-slate-900 font-bold">ขอเติมเข้า F1</button></div></td>'
+   +'</tr>';
+ }).join(''):'<tr><td colspan="5" class="p-6 text-center text-slate-500">ยังไม่มีรายการใน F1 — ค้นหาอะไหล่และเพิ่มรายการด้านบน</td></tr>';
+}
+function renderF5(){
+ const body=document.getElementById('garageF5Rows');if(!body)return;
+ const allItems=sortedF5(),query=f5SearchFilter.toLocaleLowerCase();
+ const items=allItems.map((item,index)=>({item:item,index:index})).filter(entry=>{
+  const item=entry.item;
+  if(!query)return true;
+  return [item.name,item.code,item.plate,item.trailer,item.jobId,item.holder,item.note]
+   .some(value=>String(value||'').toLocaleLowerCase().includes(query));
+ });
+ const count=document.getElementById('garageF5FilterCount');
+ if(count)count.textContent=query?'แสดง '+number(items.length)+' / '+number(allItems.length)+' รายการ':number(allItems.length)+' รายการ';
+ body.innerHTML=items.length?items.map(entry=>{
+  const item=entry.item,index=entry.index;
+  const closed=item.status==='ส่งคืนสโตร์หลักแล้ว'||item.status==='เบิกไปใช้ต่อแล้ว';
+  return '<tr class="border-b border-slate-100 '+(closed?'bg-slate-50 text-slate-500':'')+'">'
+   +'<td class="p-2"><div class="font-bold">'+escHtml(item.name)+'</div><div class="text-[10px] text-slate-500">'+escHtml(item.code||'พิมพ์เอง')+' · '+number(item.qty)+' '+escHtml(item.unit||'')+'</div></td>'
+   +'<td class="p-2">'+escHtml([item.plate,item.trailer].filter(Boolean).join(' / ')||'-')+(item.jobId?'<div class="text-[10px] text-slate-500">งาน '+escHtml(item.jobId)+'</div>':'')+'</td>'
+   +'<td class="p-2">'+escHtml(item.status||'-')+'</td>'
+   +'<td class="p-2">'+escHtml(item.holder||'-')+(item.note?'<div class="text-[10px] text-slate-500">'+escHtml(item.note)+'</div>':'')+'</td>'
+   +'<td class="p-2 whitespace-nowrap">'+timeText(item.createdAt)+'</td>'
+   +'<td class="p-2"><div class="flex flex-wrap gap-1">'+(closed?'<span class="text-[11px] font-bold text-emerald-700">'+(item.status==='ส่งคืนสโตร์หลักแล้ว'?'ส่งคืนแล้ว':'เบิกใช้แล้ว')+'</span>':'<button type="button" onclick="GarageStoreF1F5.useF5('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกไปใช้ต่อ</button><button type="button" onclick="GarageStoreF1F5.returnF5('+index+')" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-white font-bold">ส่งคืนสโตร์หลัก</button>')+'</div></td>'
+   +'</tr>';
+ }).join(''):'<tr><td colspan="6" class="p-6 text-center text-slate-500">'+(query?'ไม่พบรายการที่ตรงกับคำค้น':'ยังไม่มีอะไหล่พักใน F5')+'</td></tr>';
+}
+function filterF5(value){
+ f5SearchFilter=String(value||'').trim();
+ renderF5();
+}
+function render(tab){
+ if(tab==='f1'||tab==='f5')activeTab=tab;
+ fillLists();
+ renderSummary();
+ renderF1();
+ renderF5();
+ setTab(activeTab);
+}
+function setTab(tab){
+ activeTab=tab==='f5'?'f5':'f1';
+ const f1Panel=document.getElementById('garageF1Panel'),f5Panel=document.getElementById('garageF5Panel');
+ const f1Summary=document.getElementById('garageF1Summary'),f5Summary=document.getElementById('garageF5Summary');
+ const title=document.getElementById('garageStoreTitle'),description=document.getElementById('garageStoreDescription');
+ if(f1Panel)f1Panel.classList.toggle('hidden',activeTab!=='f1');
+ if(f5Panel)f5Panel.classList.toggle('hidden',activeTab!=='f5');
+ if(f1Summary)f1Summary.classList.toggle('hidden',activeTab!=='f1');
+ if(f5Summary)f5Summary.classList.toggle('hidden',activeTab!=='f5');
+ if(title)title.textContent=activeTab==='f1'?'สโตร์อู่ (F1)':'ที่พักอะไหล่ (F5)';
+ if(description)description.textContent=activeTab==='f1'?'จัดการอะไหล่กลุ่ม A ที่ใช้บ่อยสำหรับงานซ่อมในโซน F1':'ติดตามอะไหล่เหลือใช้และอะไหล่ที่พักรอในโซน F5';
+}
+async function saveF1(){
+ const part=resolvePart((document.getElementById('garageF1Part')||{}).value,false);
+ const qty=Number((document.getElementById('garageF1Qty')||{}).value),minQty=Number((document.getElementById('garageF1Min')||{}).value);
+ if(!part)return toast('เลือกอะไหล่จากฐานข้อมูลก่อน',true);
+ if(!Number.isFinite(qty)||qty<0||!Number.isFinite(minQty)||minQty<0)return toast('ระบุจำนวนคงเหลือและ Min ให้เป็นศูนย์หรือมากกว่า',true);
+ const next=normalizedF1(f1),existing=next.items.find(item=>item.code===part.code);
+ const record={code:part.code,name:part.name,category:part.category,unit:part.unit,qty:qty,minQty:minQty,updatedAt:Date.now()};
+ if(existing)Object.assign(existing,record);else next.items.push(record);
+ const ok=await commitLocal('f1',next);
+ if(ok)toast('บันทึกรายการ '+part.name+' ใน F1 แล้ว');
+}
+async function useF1(index){
+ const item=sortedF1()[index];if(!item)return;
+ const qty=Number((document.getElementById('garageF1UseQty'+index)||{}).value);
+ const plate=String((document.getElementById('garageF1UsePlate'+index)||{}).value||'').trim();
+ const jobId=String((document.getElementById('garageF1UseJob'+index)||{}).value||'').trim();
+ if(!Number.isFinite(qty)||qty<=0)return toast('ระบุจำนวนเบิกใช้ให้มากกว่าศูนย์',true);
+ if(qty>Number(item.qty))return toast('จำนวนเบิกมากกว่าคงเหลือใน F1',true);
+ if(!plate&&!jobId)return toast('ระบุทะเบียนรถหรือเลขใบงานก่อนเบิกใช้',true);
+ const next=normalizedF1(f1),record=next.items.find(row=>row.code===item.code);
+ if(!record)return;
+ record.qty=Number((Number(record.qty)-qty).toFixed(4));
+ next.movements.unshift({id:'F1-'+Date.now().toString(36),kind:'use',code:item.code,name:item.name,qty:qty,plate:plate,trailer:'',jobId:jobId,createdAt:Date.now()});
+ next.movements=next.movements.slice(0,100);
+ const ok=await commitLocal('f1',next);
+ if(ok)toast('เบิกใช้ '+item.name+' จำนวน '+number(qty)+' แล้ว');
+}
+function requestF1(index){
+ const item=sortedF1()[index];if(!item)return;
+ if(!window.PGSParts||typeof PGSParts.quoteRequest!=='function')return toast('ระบบส่งใบเบิกไปสโตร์ยังไม่พร้อม',true);
+ const qty=Math.max(1,Number(item.minQty)-Number(item.qty));
+ const request=PGSParts.quoteRequest({type:'f1_restock',plate:'สโตร์อู่ F1',jobId:'',mechanic:'สโตร์อู่ F1',urgency:Number(item.qty)<Number(item.minQty)?'ด่วน':'ปกติ',note:'ขอเติมอะไหล่กลุ่ม A เข้าโซน F1 · คงเหลือ '+number(item.qty)+' / Min '+number(item.minQty),lines:[{c:item.code,n:item.name,u:item.unit,q:qty}]});
+ toast('ส่งคำขอเติมเข้า F1 ไปสโตร์หลักแล้ว · '+request.id);
+}
+async function addF5(){
+ const partInput=String((document.getElementById('garageF5Part')||{}).value||'').trim();
+ const part=f5SelectedPart&&f5SelectedPart.value===partInput?f5SelectedPart.part:resolvePart(partInput,true);
+ const qty=Number((document.getElementById('garageF5Qty')||{}).value);
+ const plate=String((document.getElementById('garageF5Plate')||{}).value||'').trim();
+ const trailer=String((document.getElementById('garageF5Trailer')||{}).value||'').trim();
+ const jobId=String((document.getElementById('garageF5Job')||{}).value||'').trim();
+ const holder=String((document.getElementById('garageF5Holder')||{}).value||'').trim();
+ const status=String((document.getElementById('garageF5Status')||{}).value||'ใช้ไม่หมด-เก็บไว้ใช้ต่อ');
+ const note=String((document.getElementById('garageF5Note')||{}).value||'').trim();
+ if(!part)return toast('เลือกหรือพิมพ์ชื่ออะไหล่ก่อน',true);
+ if(!Number.isFinite(qty)||qty<=0)return toast('จำนวนอะไหล่ต้องมากกว่าศูนย์',true);
+ if(!plate&&!trailer&&!jobId)return toast('ระบุทะเบียนรถหรือใบงานเพื่ออ้างอิงรายการพัก',true);
+ if(!holder)return toast('ระบุชื่อผู้พักอะไหล่',true);
+ const next=normalizedF5(f5),createdAt=Math.max(Date.now(),next.holds.reduce((latest,item)=>Math.max(latest,Number(item.createdAt)||0),0)+1),id='F5-'+createdAt.toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+ next.holds.push({id:id,code:part.code,name:part.name,unit:part.unit,qty:qty,plate:plate,trailer:trailer,jobId:jobId,status:status,holder:holder,note:note,createdAt:createdAt,updatedAt:createdAt});
+ const ok=await commitLocal('f5',next);
+ if(ok){
+  ['garageF5Part','garageF5Qty','garageF5Plate','garageF5Trailer','garageF5Job','garageF5Note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==='garageF5Qty'?'1':''});
+  f5SelectedPart=null;
+  hideF5PartSuggestions();
+  toast('บันทึก '+part.name+' เข้าพักโซน F5 แล้ว');
+ }
+}
+async function useF5(index){
+ const item=sortedF5()[index];if(!item||item.status==='ส่งคืนสโตร์หลักแล้ว'||item.status==='เบิกไปใช้ต่อแล้ว')return;
+ const destination=window.prompt('ระบุทะเบียนรถหรือใบงานที่จะนำอะไหล่ไปใช้ต่อ', [item.plate,item.trailer,item.jobId].filter(Boolean).join(' / '));
+ if(destination===null)return;
+ if(!destination.trim())return toast('กรุณาระบุทะเบียนรถหรือใบงานปลายทาง',true);
+ const next=normalizedF5(f5),record=next.holds.find(row=>row.id===item.id);
+ if(!record)return;
+ record.status='เบิกไปใช้ต่อแล้ว';record.usedFor=destination.trim();record.usedAt=Date.now();record.updatedAt=Date.now();
+ const ok=await commitLocal('f5',next);
+ if(ok)toast('เบิก '+item.name+' จาก F5 ไปใช้ต่อแล้ว');
+}
+async function returnF5(index){
+ const item=sortedF5()[index];if(!item||item.status==='ส่งคืนสโตร์หลักแล้ว'||item.status==='เบิกไปใช้ต่อแล้ว')return;
+ if(!confirm('ยืนยันส่งคืน '+item.name+' จำนวน '+number(item.qty)+' ไปยังสโตร์หลัก?'))return;
+ const next=normalizedF5(f5),record=next.holds.find(row=>row.id===item.id);
+ if(!record)return;
+ record.status='ส่งคืนสโตร์หลักแล้ว';record.returnedAt=Date.now();record.updatedAt=record.returnedAt;
+ try{
+  const api=window.parent;
+  if(!api||typeof api.saveGarageStoreData!=='function')throw new Error('ไม่พบตัวเชื่อม Firebase ของระบบหลัก');
+  const saved=await api.saveGarageStoreData('f5',next);
+  f5=normalizedF5(saved||next);
+  render();
+  if(!window.PGSParts||typeof PGSParts.notifyStoreF5Return!=='function')throw new Error('ไม่พบระบบแจ้งเตือนสโตร์');
+  PGSParts.notifyStoreF5Return({partName:item.name,code:item.code,qty:item.qty,unit:item.unit,plate:item.plate,trailer:item.trailer,jobId:item.jobId,holder:item.holder,note:item.note,returnedAt:record.returnedAt});
+  setStatus('ส่งคืน F5 และซิงก์ Firebase แล้ว · '+new Date().toLocaleTimeString('th-TH'));
+  toast('ส่งคืนสโตร์หลักและแจ้งเตือนฝั่งสโตร์แล้ว');
+ }catch(error){
+  console.error('F5 return to store failed',error);
+  setStatus('ส่งคืน F5 ไม่สำเร็จ: '+error.message,true);
+  toast('ส่งคืน/แจ้งสโตร์ไม่สำเร็จ กรุณาลองอีกครั้ง',true);
+ }
+}
+window.GarageStoreF1F5={render:render,setTab:setTab,saveF1:saveF1,useF1:useF1,requestF1:requestF1,addF5:addF5,useF5:useF5,returnF5:returnF5,searchF5Parts:searchF5Parts,selectF5Part:selectF5Part,hideF5PartSuggestions:hideF5PartSuggestions,handleF5PartKey:handleF5PartKey,filterF5:filterF5};
+window.addEventListener('storage',event=>{
+ if(!event.key||event.key===F1_KEY||event.key===F5_KEY){
+  f1=normalizedF1(read(F1_KEY,F1_DEFAULT));
+  f5=normalizedF5(read(F5_KEY,F5_DEFAULT));
+  if(!document.getElementById('viewGarageStore').classList.contains('hidden'))render();
+ }
+});
+render();
 })();
 <\/script>
 
@@ -11531,7 +11995,7 @@ function refreshSignNotificationUI(){
  const badge=$('storeQuoteSignBadge');
  if(badge){const n=(window.SP&&typeof SP.pendingCount==='function'?SP.pendingCount():0)+(Number(window.pgsSignUnread)||0);badge.textContent=n;badge.style.display=n?'inline-flex':'none'}
  const mount=$('pgsStoreSignCard');
- if(mount)mount.innerHTML=signNotificationCard();
+ if(mount)mount.innerHTML=window.PGSParts&&typeof PGSParts.signNotificationCard==='function'?PGSParts.signNotificationCard():'<div class="card"><h3>✍️ แจ้งเตือนการลงชื่อ / อนุมัติใบจัดซื้อ</h3><p>กำลังโหลดแจ้งเตือน...</p></div>';
 }
 const POL={'ไม่มีเบิก':'ไม่มีการเบิกในช่วงประวัติ — ไม่คำนวณ EOQ/ROP','PGS':'คลังเก่า/อุปกรณ์ประจำรถ (ไม่มียอดคงเหลือในบัญชี) — ดูเฉพาะประวัติเบิก ไม่คำนวณ EOQ/ROP','ดีเซล':'บริหารแยก: แผนสั่งซื้อเฉพาะ ระดับบริการสูง',AA:'ควบคุมใกล้ชิด ROP/EOQ เช็คทุกสัปดาห์ บริการ 98% เจรจาราคา',AB:'ROP/EOQ ถ้าเบิกถี่พอ ของแพงเบิกน้อย → สั่งตามงาน/เก็บขั้นต่ำ',AC:'สั่งตามงาน เก็บ 1–2 หน่วย',BA:'ROP/EOQ บริการ 95% เช็ครายเดือน',BB:'Min–Max ตรวจรายเดือน',BC:'สั่งตามต้องการ เก็บขั้นต่ำ',CA:'สั่งทีละมาก ๆ Two-bin/Min–Max (งานเยอะ เงินน้อย)',CB:'Min–Max หรือ Two-bin ไม่ต้องใช้ EOQ',CC:'สั่งเมื่อหมด ไม่ต้องคำนวณ EOQ/ROP พิจารณายุบรหัส'};
 function segTbl(){const o={};rows.forEach(r=>{const s=o[r.seg]=o[r.seg]||{n:0,c:0,f:0};s.n++;s.c+=r.cs;s.f+=r.fr});const nx=rows.filter(r=>!r.x&&!r.it.g),tc=nx.reduce((a,r)=>a+r.cs,0)||1,tf=nx.reduce((a,r)=>a+r.fr,0)||1;
@@ -11817,8 +12281,9 @@ function pendingCount(){return vis(state.requests).filter(r=>r.status==='pending
 function badgeText(){const n=pendingCount();return n?' ('+n+')':''}
 function noticeMeta(){
  const requests=vis(state.requests),purchaseNotices=vis(state.notices).filter(n=>n.from==='purchase');
- const count=requests.filter(r=>r.status==='pending').length+purchaseNotices.filter(n=>n.unreadStore!==false).length;
- return {count};
+ const f5Returns=vis(state.notices).filter(n=>n.kind==='f5_return'&&n.from==='garage'&&n.unreadStore!==false);
+ const count=requests.filter(r=>r.status==='pending').length+purchaseNotices.filter(n=>n.unreadStore!==false).length+f5Returns.length;
+ return {count,f5Returns:f5Returns};
 }
 
 function mergeFrom(src){
@@ -12019,12 +12484,16 @@ function storeView(){
         +'</div></div>';
     }).join(''):'<p>ยังไม่มีการอนุมัติจากฝ่ายจัดซื้อ</p>')
     +'</div>';
-  const sent=vis(state.notices).filter(n=>n.from!=='purchase').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,8);
+  const f5Returns=vis(state.notices).filter(n=>n.kind==='f5_return'&&n.from==='garage').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,20);
+  const f5Card='<div class="card"><h3>📦 อะไหล่คืนจากที่พัก F5 <small>('+f5Returns.filter(n=>n.unreadStore!==false).length+' รอรับทราบ · '+f5Returns.length+' รายการ)</small></h3>'
+    +(f5Returns.length?f5Returns.map(n=>'<div style="border:1px solid '+(n.unreadStore!==false?'#fbbf24':'#dcdcdc')+';background:'+(n.unreadStore!==false?'#fffbeb':'#fdfdfd')+';border-radius:8px;padding:9px 10px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>'+h(n.partName||n.note||'อะไหล่คืนจาก F5')+'</b><div style="font-size:12px;color:#555;margin-top:2px">'+stamp(n.createdAt)+' · จำนวน '+fm(n.qty,2)+' '+h(n.unit||'')+' · รถ '+h(n.plate||'-')+(n.trailer?' / '+h(n.trailer):'')+(n.jobId?' · งาน '+h(n.jobId):'')+'</div>'+(n.note&&n.partName?'<div style="font-size:12px;color:#555">'+h(n.note)+'</div>':'')+'</div>'+(n.unreadStore!==false?'<button class="b" onclick="PGSParts.ackNotice(\''+h(n.id)+'\')">รับทราบ</button>':'<b style="color:#047857;font-size:12px">รับทราบแล้ว</b>')+'</div></div>').join(''):'<p>ยังไม่มีอะไหล่แจ้งคืนจาก F5</p>')
+    +'</div>';
+  const sent=vis(state.notices).filter(n=>n.from!=='purchase'&&n.kind!=='f5_return').sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,8);
   const sentCard='<div class="card"><h3>แจ้งเตือนที่ส่งถึงอู่ล่าสุด</h3>'
     +(sent.length?sent.map(n=>'<div style="border-bottom:1px dashed #e3e3e3;padding:6px 0;font-size:13px"><b>'+(n.kind==='ready'?'✅ พร้อมรับ':'📦 ของกำลังมา')+'</b> · '+stamp(n.createdAt)+(n.eta?' · ETA '+dt(n.eta):'')+'<div style="color:#444">'+h(n.note||'')+'</div></div>').join(''):'<p>—</p>')
     +'</div>';
   const doneCard='<div class="card"><h3>ประวัติใบเบิกที่จัดการแล้ว</h3>'+(done.length?done.map(r=>reqCard(r,false)).join(''):'<p>—</p>')+'</div>';
-  return cfgCard+apCard+imgSyncCard()+pendCard+poCard+'<div id="pgsStoreSignCard"></div>'+sentCard+doneCard;
+  return cfgCard+apCard+f5Card+imgSyncCard()+pendCard+poCard+'<div id="pgsStoreSignCard"></div>'+sentCard+doneCard;
 }
 
 function updateFloat(){
@@ -12327,7 +12796,7 @@ V.rq=storeView;
 window.pgsNotifyPO=notifyPO;
 function setSignNotificationCount(count){window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
 function setSignNotifications(items,count){window.pgsSignNotifications=Array.isArray(items)?items:[];window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
-window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications};
+window.PGSParts={approve:approve,reject:reject,notifyPO:notifyPO,saveCfg:saveCfg,syncNow:syncNow,render:render,badgeText:badgeText,pendingCount:pendingCount,noticeMeta:noticeMeta,topic:topic,goRq:goRq,ackNotice:ackNotice,setSignNotificationCount:setSignNotificationCount,setSignNotifications:setSignNotifications,acknowledgeSignNotification:acknowledgeSignNotification,acknowledgeAllSignNotifications:acknowledgeAllSignNotifications,signNotificationCard:signNotificationCard};
 
 window.addEventListener('storage',e=>{if(!e.key||e.key===BUS_KEY||e.key===CFG_KEY)onExternal()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)relayPoll(false)});
@@ -12741,7 +13210,7 @@ window.addEventListener('storage',function(ev){
 <script>
 'use strict';
 var BUS_KEY='pgs_parts_bus_v1',CFG_KEY='pgs_bridge_cfg_v1',TAB_KEY='pgs_suite_tab_v1',DEF={room:'GARAGE-18W',relay:true};
-var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,toastT=null,signNotifications=[],signUnread=0,signGarageUnread=0,signStoreUnread=0;
+var frames={},cur='garage',booted=false,lastRaw='',lastCfgRaw='',lastP=-1,lastU=-1,lastSN=-1,lastF5=-1,toastT=null,signNotifications=[],signUnread=0,signGarageUnread=0,signStoreUnread=0;
 
 function $(id){return document.getElementById(id)}
 function rd(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
@@ -12834,8 +13303,9 @@ function readState(){
   var reqs=Object.keys(b.requests||{}).map(function(k){return b.requests[k]}).filter(function(r){return r&&r.status==='pending'&&(!r.room||r.room===cfg.room)}).sort(function(a,c){return (+c.createdAt||0)-(+a.createdAt||0)});
   var notes=Object.keys(b.notices||{}).map(function(k){return b.notices[k]}).filter(function(n){return n&&n.unreadGarage!==false&&(!n.room||n.room===cfg.room)}).sort(function(a,c){return (+c.createdAt||0)-(+a.createdAt||0)});
   var storeNotes=Object.keys(b.notices||{}).map(function(k){return b.notices[k]}).filter(function(n){return n&&n.from==='purchase'&&n.unreadStore!==false&&(!n.room||n.room===cfg.room)}).sort(function(a,c){return (+c.createdAt||0)-(+a.createdAt||0)});
+  var returnNotes=Object.keys(b.notices||{}).map(function(k){return b.notices[k]}).filter(function(n){return n&&n.kind==='f5_return'&&n.from==='garage'&&n.unreadStore!==false&&(!n.room||n.room===cfg.room)}).sort(function(a,c){return (+c.createdAt||0)-(+a.createdAt||0)});
   var noteHist=Object.keys(b.notices||{}).map(function(k){return b.notices[k]}).filter(function(n){return n&&n.unreadGarage===false&&(!n.room||n.room===cfg.room)}).sort(function(a,c){return (+c.createdAt||0)-(+a.createdAt||0)}).slice(0,30);
-  return {bus:b,cfg:cfg,reqs:reqs,notes:notes,storeNotes:storeNotes,noteHist:noteHist};
+  return {bus:b,cfg:cfg,reqs:reqs,notes:notes,storeNotes:storeNotes,returnNotes:returnNotes,noteHist:noteHist};
 }
 function setCnt(id,n){var el=$(id);if(!el)return;el.textContent=n||'';el.classList.toggle('hidden',!n)}
 function setQuoteBadge(){
@@ -12847,8 +13317,8 @@ function setQuoteBadge(){
   setCnt('cntPurchase',n);
 }
 function updateBadges(notify){
-  var st=readState(),p=st.reqs.length,u=st.notes.length,sn=st.storeNotes.length,tot=p+u;
-  setCnt('cntStore',p+sn+signStoreUnread);setCnt('cntGarage',u+signGarageUnread);
+  var st=readState(),p=st.reqs.length,u=st.notes.length,sn=st.storeNotes.length,fr=(st.returnNotes||[]).length,tot=p+u;
+  setCnt('cntStore',p+sn+fr+signStoreUnread);setCnt('cntGarage',u+signGarageUnread);
   setCnt('sbJobsBadge',u+signGarageUnread);
   try{var gw=frames.garage&&frames.garage.contentWindow;if(gw&&gw.PGSParts&&gw.PGSParts.setSignNotifications)gw.PGSParts.setSignNotifications(signNotifications,signGarageUnread)}catch(e){}
   try{var sw=frames.store&&frames.store.contentWindow;if(sw&&sw.PGSParts&&sw.PGSParts.setSignNotifications)sw.PGSParts.setSignNotifications(signNotifications,signStoreUnread)}catch(e){}
@@ -12860,8 +13330,9 @@ function updateBadges(notify){
     if(lastP>=0&&p>lastP)toast('🧾 มีใบเบิกใหม่จากอู่ '+(p-lastP)+' ใบ');
     if(lastU>=0&&u>lastU)toast('📦 แจ้งเตือนใหม่ '+(u-lastU)+' รายการ');
     if(lastSN>=0&&sn>lastSN)toast('💮 จัดซื้ออนุมัติใบใหม่ '+(sn-lastSN)+' ใบ — แจ้งอู่และสโตร์');
+    if(lastF5>=0&&fr>lastF5)toast('📦 มีอะไหล่คืนจาก F5 '+(fr-lastF5)+' รายการ — แจ้งสโตร์แล้ว');
   }
-  lastP=p;lastU=u;lastSN=sn;
+  lastP=p;lastU=u;lastSN=sn;lastF5=fr;
   if($('drawer').classList.contains('on'))renderDrawer(st);
 }
 function renderDrawer(st){
@@ -13308,6 +13779,10 @@ const LOG_PATH = "garage18w/access_logs";
 const ERP_PATH = "garage18w/erp_data";
 const ONLINE_USERS_PATH = "garage18w/online_users";
 const SIGN_NOTIFICATIONS_PATH = "garage18w/sign_notifications";
+const GARAGE_STORE_ZONES = {
+  f1: { key: "garage18w_garage_store_f1_v1", path: "garage18w/garage_store_f1" },
+  f5: { key: "garage18w_parts_hold_f5_v1", path: "garage18w/parts_hold_f5" }
+};
 const form = document.getElementById("authForm");
 const submitButton = document.getElementById("authSubmit");
 const resetPasswordButton = document.getElementById("authResetPassword");
@@ -13330,6 +13805,7 @@ let stopOnlineListener = null;
 let stopOnlineConnectionListener = null;
 let stopOnlineClockListener = null;
 let statusTimer = null;
+let stopGarageStoreListeners = [];
 let onlineSessionRef = null;
 let onlineLastActiveTimer = null;
 let onlineExpiryTimer = null;
@@ -13347,7 +13823,8 @@ const signWriterId = Math.random().toString(36).slice(2) + Date.now().toString(3
 const signNotificationIds = new Set();
 
 function isErpStorageKey(key) {
-  return !!key && key.indexOf("pgs_presence_") !== 0 && key.indexOf("firebase:") !== 0;
+  return !!key && key.indexOf("pgs_presence_") !== 0 && key.indexOf("firebase:") !== 0 &&
+    key !== GARAGE_STORE_ZONES.f1.key && key !== GARAGE_STORE_ZONES.f5.key;
 }
 
 function readErpLocalStorage() {
@@ -13371,6 +13848,72 @@ function reportErpSyncError(error) {
   clearTimeout(statusTimer);
   statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
 }
+
+function reportGarageStoreSyncError(error) {
+  console.error("Firebase garage store sync failed", error);
+  const status = document.getElementById("authSyncStatus");
+  status.textContent = "ซิงก์ข้อมูล F1/F5 ไม่สำเร็จ";
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
+}
+
+function readGarageStoreLocal(zone) {
+  const config = GARAGE_STORE_ZONES[zone];
+  if (!config) return null;
+  try {
+    const raw = localStorage.getItem(config.key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    console.error("Garage store local data read failed", error);
+    return null;
+  }
+}
+
+function startGarageStoreSync() {
+  stopGarageStoreSync();
+  Object.keys(GARAGE_STORE_ZONES).forEach(function (zone) {
+    const config = GARAGE_STORE_ZONES[zone];
+    const stop = onValue(ref(db, config.path), function (snapshot) {
+      try {
+        const remote = snapshot.val();
+        const local = readGarageStoreLocal(zone);
+        if (remote && typeof remote === "object") {
+          if (!local || (Number(remote.updatedAt) || 0) >= (Number(local.updatedAt) || 0)) {
+            const serialized = JSON.stringify(remote);
+            if (localStorage.getItem(config.key) !== serialized) localStorage.setItem(config.key, serialized);
+          } else {
+            void set(ref(db, config.path), local).catch(reportGarageStoreSyncError);
+          }
+        } else if (local) {
+          void set(ref(db, config.path), local).catch(reportGarageStoreSyncError);
+        }
+      } catch (error) {
+        reportGarageStoreSyncError(error);
+      }
+    }, reportGarageStoreSyncError);
+    stopGarageStoreListeners.push(stop);
+  });
+}
+
+function stopGarageStoreSync() {
+  stopGarageStoreListeners.forEach(function (stop) { stop(); });
+  stopGarageStoreListeners = [];
+}
+
+window.saveGarageStoreData = async function (zone, value) {
+  const config = GARAGE_STORE_ZONES[zone];
+  if (!config) throw new Error("ไม่รู้จักโซนสโตร์ " + zone);
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์ข้อมูล F1/F5");
+  const data = Object.assign({}, value, { updatedAt: Date.now(), updatedBy: auth.currentUser.uid });
+  await set(ref(db, config.path), data);
+  try {
+    localStorage.setItem(config.key, JSON.stringify(data));
+  } catch (error) {
+    reportGarageStoreSyncError(error);
+    throw error;
+  }
+  return data;
+};
 
 function reportOnlineError(error) {
   console.error("Firebase online users sync failed", error);
@@ -14164,6 +14707,7 @@ try {
       document.body.classList.add("auth-ok");
       startOnlineTracking(user);
       startErpSync();
+      startGarageStoreSync();
       startSignNotificationSync();
       getIdTokenResult(user).then(function (token) {
         if (!auth || !auth.currentUser || auth.currentUser.uid !== user.uid) return;
@@ -14180,6 +14724,7 @@ try {
     } else {
       stopOnlineTracking();
       stopErpSync();
+      stopGarageStoreSync();
       stopSignNotificationSync();
       window.hideAuthHistory();
       document.getElementById("authDisplayName").textContent = "";
