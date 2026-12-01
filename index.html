@@ -1935,6 +1935,7 @@ body.auth-ok #authScreen{display:none}
                             <button type="button" onclick="hoPhotoClear()" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-white/90 border border-red-200 text-red-600 text-[11px] font-bold">ลบรูป</button>
                         </div>
                         <div id="hoPhotoTip" class="h-28 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-xs text-slate-400">ยังไม่มีรูปถ่าย</div>
+                        <p id="hoPhotoStatus" class="mt-1 text-[11px] text-slate-500" aria-live="polite"></p>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1957,7 +1958,7 @@ body.auth-ok #authScreen{display:none}
                     <span class="text-[11px] text-slate-500">เซ็นฝ่ายใดฝ่ายหนึ่งหรือทั้งสองฝ่าย • แนบรูปถ่ายผู้รับเพื่อระบุตัวตน</span>
                     <div class="flex gap-2">
                         <button type="button" onclick="hoReset()" class="px-3 py-2 bg-white border border-slate-300 text-slate-600 rounded-xl text-xs font-bold">ล้างฟอร์ม</button>
-                        <button type="button" onclick="hoSave()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>บันทึกหลักฐาน</button>
+                        <button type="button" id="hoSaveButton" onclick="hoSave()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"><i class="fa-solid fa-floppy-disk mr-1"></i>บันทึกหลักฐาน</button>
                     </div>
                 </div>
                 <div id="hoList" class="space-y-2"></div>
@@ -9851,23 +9852,88 @@ body.auth-ok #authScreen{display:none}
         if (!handoverDeletions || typeof handoverDeletions !== 'object' || Array.isArray(handoverDeletions)) handoverDeletions = {};
         let hoPads = null;
         let hoPhoto = '';
+        let hoPhotoPreviewUrl = '';
+        let hoPhotoPickToken = 0;
+        let hoPhotoPending = false;
         const hoNowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        function hoPhotoDataUrl(value) {
+            if (typeof value === 'string') {
+                const text = value.trim();
+                if (/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\r\n]+$/i.test(text)) return text;
+                const base64 = text.replace(/\s/g, '');
+                if (base64.length >= 16 && /^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return 'data:image/jpeg;base64,' + base64;
+                return '';
+            }
+            if (!value || typeof value !== 'object') return '';
+            if (Array.isArray(value) && value.some(item => typeof item === 'string')) {
+                for (const item of value) {
+                    if (typeof item !== 'string') continue;
+                    const normalized = hoPhotoDataUrl(item);
+                    if (normalized) return normalized;
+                }
+            }
+            if (!Array.isArray(value) && !(value instanceof Uint8Array)) {
+                const candidate = value.dataUrl || value.base64 || value.data || value.photo;
+                if (candidate !== undefined) {
+                    const normalized = hoPhotoDataUrl(candidate);
+                    if (normalized) return normalized;
+                }
+                const keys = Object.keys(value);
+                if (!keys.length || !keys.every(key => /^\d+$/.test(key))) return '';
+                value = keys.sort((a, b) => Number(a) - Number(b)).map(key => value[key]);
+            }
+            if (typeof value === 'string') return hoPhotoDataUrl(value);
+            if (!Array.isArray(value) && !(value instanceof Uint8Array)) return '';
+            const bytes = Array.from(value);
+            if (!bytes.length || !bytes.every(byte => Number.isInteger(Number(byte)) && Number(byte) >= 0 && Number(byte) <= 255)) return '';
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                binary += String.fromCharCode.apply(null, bytes.slice(i, i + 0x8000).map(Number));
+            }
+            return 'data:image/jpeg;base64,' + btoa(binary);
+        }
+        window.hoPhotoDataUrl = hoPhotoDataUrl;
+        function hoPhotoSetPending(pending) {
+            hoPhotoPending = pending;
+            const button = document.getElementById('hoSaveButton');
+            if (button) {
+                button.disabled = pending;
+                button.classList.toggle('opacity-50', pending);
+                button.classList.toggle('cursor-not-allowed', pending);
+            }
+        }
+        function hoPhotoSetStatus(message, isError) {
+            const status = document.getElementById('hoPhotoStatus');
+            if (!status) return;
+            status.textContent = message || '';
+            status.classList.toggle('text-red-600', !!isError);
+            status.classList.toggle('text-slate-500', !isError);
+        }
         function hoPhotoRender() {
             const box = document.getElementById('hoPhotoBox'), tip = document.getElementById('hoPhotoTip'), img = document.getElementById('hoPhotoPrev');
             if (!box || !tip || !img) return;
-            if (hoPhoto) { img.src = hoPhoto; box.classList.remove('hidden'); tip.classList.add('hidden'); }
+            const src = hoPhotoPreviewUrl || hoPhotoDataUrl(hoPhoto);
+            if (src) { img.src = src; box.classList.remove('hidden'); tip.classList.add('hidden'); }
             else { img.removeAttribute('src'); box.classList.add('hidden'); tip.classList.remove('hidden'); }
         }
         function hoPhotoPick(input) {
             const f = input && input.files && input.files[0];
             if (!f) return;
             if (!/^image\//.test(f.type)) { showToast('กรุณาเลือกไฟล์รูปภาพ', true); input.value = ''; return; }
+            const token = ++hoPhotoPickToken;
+            if (hoPhotoPreviewUrl) URL.revokeObjectURL(hoPhotoPreviewUrl);
             const url = URL.createObjectURL(f);
+            hoPhotoPreviewUrl = url;
+            hoPhotoSetPending(true);
+            hoPhotoSetStatus('กำลังอ่านรูปและเตรียมไฟล์สำหรับซิงก์…');
+            hoPhotoRender();
+            console.log('[handover-photo] selected', { name: f.name, originalBytes: f.size, mimeType: f.type });
             const im = new Image();
             im.onload = () => {
+                if (token !== hoPhotoPickToken) { URL.revokeObjectURL(url); return; }
                 try {
                     if (!im.naturalWidth || !im.naturalHeight) throw new Error('ขนาดรูปไม่ถูกต้อง');
-                    const scale = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight));
+                    const scale = Math.min(1, 600 / im.naturalWidth, 600 / im.naturalHeight);
                     const w = Math.max(1, Math.round(im.naturalWidth * scale));
                     const h = Math.max(1, Math.round(im.naturalHeight * scale));
                     const c = document.createElement('canvas');
@@ -9875,22 +9941,49 @@ body.auth-ok #authScreen{display:none}
                     const ctx = c.getContext('2d');
                     if (!ctx) throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
                     ctx.drawImage(im, 0, 0, w, h);
-                    const dataUrl = c.toDataURL('image/jpeg', 0.7);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.6);
                     if (dataUrl.length > 1000000) throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกินไป');
                     hoPhoto = dataUrl;
+                    URL.revokeObjectURL(url);
+                    hoPhotoPreviewUrl = '';
                     hoPhotoRender();
+                    hoPhotoSetStatus('พร้อมบันทึก · JPEG ' + w + '×' + h + ' · ประมาณ ' + Math.ceil(dataUrl.length * 0.75 / 1024) + ' KB');
+                    console.log('[handover-photo] compressed', {
+                        width: w, height: h, quality: 0.6, originalBytes: f.size,
+                        estimatedBytes: Math.ceil(dataUrl.length * 0.75), dataUrlChars: dataUrl.length
+                    });
                     showToast('เพิ่มรูปถ่ายหลักฐานแล้ว (ย่อเป็น JPEG พร้อมซิงก์ข้ามเครื่อง)');
                 } catch (error) {
+                    URL.revokeObjectURL(url);
+                    hoPhotoPreviewUrl = '';
+                    hoPhotoRender();
+                    hoPhotoSetStatus('เตรียมรูปไม่สำเร็จ: ' + error.message, true);
                     showToast('เตรียมรูปไม่สำเร็จ: ' + error.message, true);
                 } finally {
-                    URL.revokeObjectURL(url);
+                    if (token === hoPhotoPickToken) hoPhotoSetPending(false);
                 }
             };
-            im.onerror = () => { URL.revokeObjectURL(url); showToast('อ่านรูปไม่ได้ ลองใหม่', true); };
+            im.onerror = () => {
+                URL.revokeObjectURL(url);
+                if (token !== hoPhotoPickToken) return;
+                hoPhotoPreviewUrl = '';
+                hoPhotoRender();
+                hoPhotoSetPending(false);
+                hoPhotoSetStatus('อ่านรูปไม่ได้ ลองเลือกไฟล์ใหม่', true);
+                showToast('อ่านรูปไม่ได้ ลองใหม่', true);
+            };
             im.src = url;
             input.value = '';
         }
-        function hoPhotoClear() { hoPhoto = ''; hoPhotoRender(); }
+        function hoPhotoClear() {
+            hoPhotoPickToken++;
+            if (hoPhotoPreviewUrl) URL.revokeObjectURL(hoPhotoPreviewUrl);
+            hoPhotoPreviewUrl = '';
+            hoPhoto = '';
+            hoPhotoSetPending(false);
+            hoPhotoSetStatus('');
+            hoPhotoRender();
+        }
         function hoPadInit(c) {
             const ctx = c.getContext('2d');
             ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.strokeStyle = '#0f172a'; ctx.fillStyle = '#0f172a';
@@ -9956,6 +10049,7 @@ body.auth-ok #authScreen{display:none}
         async function hoSave() {
             hoInit();
             const g = id => ((document.getElementById(id) || {}).value || '').trim();
+            if (hoPhotoPending) return showToast('กรุณารอให้ระบบอ่านและบีบอัดรูปเสร็จก่อนบันทึก', true);
             const head = g('hoHead'), trailer = g('hoTrailer'), type = g('hoType') || 'ส่งมอบรถ';
             if (!head && !trailer) return showToast('กรุณาระบุทะเบียนหัวหรือหาง', true);
             if (!hoPads.from.dirty() && !hoPads.to.dirty()) return showToast('กรุณาเซ็นลายเซ็นอย่างน้อย 1 ฝ่าย', true);
@@ -9967,15 +10061,20 @@ body.auth-ok #authScreen{display:none}
                 photo: hoPhoto || '', sigFrom: hoPads.from.png(), sigTo: hoPads.to.png(),
                 createdAt: now, updatedAt: now, seen: true
             };
+            const firebaseRecord = Object.assign({}, rec);
+            console.log('[handover-photo] save payload', {
+                recordId: rec.id, photoField: 'photo', hasPhoto: !!rec.photo,
+                dataUrlChars: rec.photo ? rec.photo.length : 0
+            });
             if (handovers.length >= 100 && !confirm('ประวัติครบ 100 รายการแล้ว — ต้องลบรายการเก่าสุด 1 รายการเพื่อบันทึกใหม่ ต้องการดำเนินการต่อหรือไม่?')) return;
             const previousHandovers = handovers;
             handovers = [rec].concat(handovers).slice(0, 100);
             let savedLocally = lsSet(KEY_HANDOVER, handovers);
             let photoOmitted = false;
             if (!savedLocally && rec.photo) {
-                rec.photo = '';
+                const localRecord = Object.assign({}, rec, { photo: '' });
                 photoOmitted = true;
-                handovers = handovers.map(h => h.id === rec.id ? rec : h);
+                handovers = handovers.map(h => h.id === rec.id ? localRecord : h);
                 savedLocally = lsSet(KEY_HANDOVER, handovers);
             }
             if (!savedLocally) {
@@ -9994,14 +10093,15 @@ body.auth-ok #authScreen{display:none}
             const syncRecord = window.saveHandoverRecordToFirebase;
             if (typeof syncRecord !== 'function') {
                 showToast('บันทึกในเครื่องแล้ว แต่ระบบซิงก์ Firebase ยังไม่พร้อม', true);
+                alert('บันทึกข้อมูลในเครื่องแล้ว แต่ระบบซิงก์ Firebase ยังไม่พร้อม รูปและข้อมูลจะยังไม่ปรากฏบนอุปกรณ์อื่น');
                 return;
             }
             try {
-                await syncRecord(rec);
-                if (!photoOmitted) showToast('บันทึกหลักฐานและซิงก์ข้ามเครื่องแล้ว');
+                await syncRecord(firebaseRecord);
+                if (photoOmitted) showToast('บันทึกข้อความไว้ในเครื่อง และซิงก์รูปกับ Firebase แล้ว (พื้นที่ในเครื่องไม่พอเก็บรูป)', true);
+                else showToast('บันทึกหลักฐานและซิงก์ข้ามเครื่องแล้ว');
             } catch (error) {
-                console.error('Firebase handover record sync failed', error);
-                showToast('บันทึกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ: ' + (error && error.message ? error.message : 'กรุณาลองใหม่'), true);
+                window.reportHandoverFirebaseSyncError(error);
             }
         }
         function hoDel(id) {
@@ -10061,12 +10161,14 @@ body.auth-ok #authScreen{display:none}
             (Array.isArray(remoteRecords) ? remoteRecords : []).forEach(record => {
                 if (!record || !record.id) return;
                 const id = String(record.id);
-                remoteById.set(id, record);
+                const normalizedRecord = Object.assign({}, record);
+                if (record.photo) normalizedRecord.photo = hoPhotoDataUrl(record.photo) || '';
+                remoteById.set(id, normalizedRecord);
                 const local = localById.get(id);
-                const remoteUpdated = Number(record.updatedAt || record.createdAt) || 0;
+                const remoteUpdated = Number(normalizedRecord.updatedAt || normalizedRecord.createdAt) || 0;
                 const localUpdated = local ? Number(local.updatedAt || local.createdAt) || 0 : 0;
                 const localDeletedAt = Number(handoverDeletions[id]) || 0;
-                if (record.deleted === true) {
+                if (normalizedRecord.deleted === true) {
                     if (local && localUpdated > remoteUpdated) {
                         delete handoverDeletions[id];
                         localById.set(id, local);
@@ -10082,7 +10184,7 @@ body.auth-ok #authScreen{display:none}
                     toDelete.push({ id: id, updatedAt: localDeletedAt });
                 } else if (!local || remoteUpdated >= localUpdated) {
                     delete handoverDeletions[id];
-                    localById.set(id, record);
+                    localById.set(id, normalizedRecord);
                 } else {
                     toUpload.push(local);
                 }
@@ -10113,13 +10215,24 @@ body.auth-ok #authScreen{display:none}
             };
         }
         window.mergeHandoverFirebaseRecords = mergeHandoverFirebaseRecords;
+        function hoFirebaseErrorDetail(error) {
+            const code = String(error && error.code || '');
+            const message = String(error && error.message || '');
+            const detail = (code + ' ' + message).trim();
+            if (/permission.?denied/i.test(detail)) return 'Firebase ปฏิเสธสิทธิ์การเขียนข้อมูล (permission_denied) กรุณาตรวจสอบสิทธิ์ของบัญชีและกฎ Realtime Database';
+            if (/size|too large|payload|maximum/i.test(detail)) return 'ข้อมูลรูปใหญ่เกินขอบเขตที่ Firebase รับได้ กรุณาเลือกรูปที่เล็กลง';
+            return (code ? code + ': ' : '') + (message || 'กรุณาลองใหม่');
+        }
         window.reportHandoverFirebaseSyncError = function (error) {
-            const detail = error && error.message ? ': ' + error.message : '';
-            showToast('ซิงก์หลักฐานส่งมอบกับ Firebase ไม่สำเร็จ' + detail + ' ข้อมูลในเครื่องยังคงอยู่', true);
+            console.error('Firebase handover sync failed', error);
+            const detail = hoFirebaseErrorDetail(error);
+            showToast('ซิงก์หลักฐานส่งมอบกับ Firebase ไม่สำเร็จ: ' + detail, true);
+            alert('บันทึกข้อมูลในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ\n' + detail + '\nข้อมูลในเครื่องยังคงอยู่ แต่จะยังไม่เห็นรูปบนอุปกรณ์อื่นจนกว่าจะซิงก์สำเร็จ');
         };
         function hoRow(h) {
+            const photo = hoPhotoDataUrl(h.photo);
             return `<div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                    ${h.photo ? `<img src="${h.photo}" alt="photo" title="รูปถ่ายผู้รับ" style="height:52px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer" onclick="hoOpen('${h.id}')">` : ''}
+                    ${photo ? `<img src="${esc(photo)}" alt="photo" title="รูปถ่ายผู้รับ" style="height:52px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer" onclick="hoOpen('${h.id}')">` : ''}
                     <div class="min-w-0 flex-1">
                         <div class="text-xs font-bold text-slate-800">${esc(h.type)} • ${esc([h.head, h.trailer].filter(Boolean).join(' / ') || '-')}</div>
                         <div class="text-[11px] text-slate-500">${esc(String(h.when || '').replace('T', ' '))} • ผู้ส่งมอบ ${esc(h.from || '-')} → ผู้รับ ${esc(h.to || '-')}</div>
@@ -10189,6 +10302,7 @@ body.auth-ok #authScreen{display:none}
         }
         function hoView(id) {
             const h = handovers.find(x => x.id === id); if (!h) return;
+            const photo = hoPhotoDataUrl(h.photo);
             const old = document.getElementById('hoModal'); if (old) old.remove();
             const m = document.createElement('div');
             m.id = 'hoModal';
@@ -10200,7 +10314,7 @@ body.auth-ok #authScreen{display:none}
                     <p class="text-[11px] text-slate-500">${esc(String(h.when || '').replace('T', ' '))} • ผู้ส่งมอบ ${esc(h.from || '-')} → ผู้รับ ${esc(h.to || '-')}</p></div>
                     <button type="button" onclick="document.getElementById('hoModal').remove()" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-500 text-xs font-bold">ปิด</button>
                 </div>
-                ${h.photo ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">รูปถ่ายผู้รับรถ</div><img src="${h.photo}" alt="photo" class="w-full max-h-[46vh] object-contain rounded-xl border border-slate-300 bg-slate-50"></div>` : '<p class="text-[11px] text-slate-400">ไม่มีรูปถ่าย</p>'}
+                ${photo ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">รูปถ่ายผู้รับรถ</div><img src="${esc(photo)}" alt="photo" class="w-full max-h-[46vh] object-contain rounded-xl border border-slate-300 bg-slate-50"></div>` : '<p class="text-[11px] text-slate-400">ไม่มีรูปถ่าย</p>'}
                 <div class="grid grid-cols-2 gap-2">
                     ${h.sigFrom ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">ลายเซ็นผู้ส่งมอบ</div><img src="${h.sigFrom}" alt="sig-from" class="w-full h-24 object-contain rounded-lg border border-slate-300 bg-white"></div>` : ''}
                     ${h.sigTo ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">ลายเซ็นผู้รับ / พขร.</div><img src="${h.sigTo}" alt="sig-to" class="w-full h-24 object-contain rounded-lg border border-slate-300 bg-white"></div>` : ''}
@@ -10211,6 +10325,7 @@ body.auth-ok #authScreen{display:none}
         }
         function hoPrint(id) {
             const h = handovers.find(x => x.id === id); if (!h) return;
+            const photo = hoPhotoDataUrl(h.photo);
             const w = window.open('', '_blank');
             if (!w) return showToast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์', true);
             const img = (d, l) => d ? `<div class="sig"><div class="lbl">${l}</div><img src="${d}" alt=""></div>` : '';
@@ -10232,7 +10347,7 @@ b{font-weight:700}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;m
 <div class="row"><div><div class="k">ทะเบียนหัว</div><b>${esc(h.head || '-')}</b></div><div><div class="k">ทะเบียนหาง</div><b>${esc(h.trailer || '-')}</b></div></div>
 <div class="row"><div><div class="k">ผู้ส่งมอบ</div><b>${esc(h.from || '-')}</b></div><div><div class="k">ผู้รับ / พขร.</div><b>${esc(h.to || '-')}</b></div></div>
 </div>
-${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้รับรถ (หลักฐานผู้รับมอบ)</div><img src="${h.photo}" alt=""></div>` : ''}
+${photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้รับรถ (หลักฐานผู้รับมอบ)</div><img src="${esc(photo)}" alt=""></div>` : ''}
 <div class="sigs">${img(h.sigFrom, 'ลายเซ็นผู้ส่งมอบ')}${img(h.sigTo, 'ลายเซ็นผู้รับ / พขร.')}</div>
 <div class="sign">พิมพ์เมื่อ ${new Date().toLocaleString('th-TH')}</div>
 </body></html>`);
@@ -15565,14 +15680,18 @@ function reportHandoverSyncError(error) {
 async function writeHandoverRecordToFirebase(record, reserved) {
   if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์หลักฐาน");
   if (!record || !record.id) throw new Error("ข้อมูลหลักฐานไม่ครบ");
-  if (record.photo && String(record.photo).length > 1000000) {
-    throw new Error("รูปมีขนาดใหญ่เกินขอบเขตการซิงก์ กรุณาเลือกรูปใหม่");
+  const photo = record.photo && typeof window.hoPhotoDataUrl === "function"
+    ? window.hoPhotoDataUrl(record.photo)
+    : String(record.photo || "");
+  if (record.photo && !photo) throw new Error("รูปอยู่ในรูปแบบที่ไม่รองรับ กรุณาเลือกรูปใหม่");
+  if (photo.length > 1000000) {
+    throw new Error("รูปมีขนาดใหญ่เกิน 1 MB สำหรับการซิงก์ กรุณาเลือกรูปที่เล็กลง");
   }
   const key = String(record.id);
   if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("รหัสหลักฐานไม่ถูกต้อง");
   if (!reserved && handoverSyncInFlight.has(key)) return null;
   if (!reserved) handoverSyncInFlight.add(key);
-  const data = Object.assign({}, record, {
+  const data = Object.assign({}, record, { photo: photo,
     firebaseUpdatedAt: Date.now(),
     firebaseUpdatedBy: auth.currentUser.uid
   });
