@@ -2431,6 +2431,19 @@ body.auth-ok #authScreen{display:none}
                 </div>
             </div>
         </section>
+        <div id="garageStoreEditModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="garageStoreEditTitle">
+            <form onsubmit="GarageStoreF1F5.saveEdit(event)" class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                <div class="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+                    <h3 id="garageStoreEditTitle" class="font-bold text-slate-800">แก้ไขรายการอะไหล่</h3>
+                    <button type="button" onclick="GarageStoreF1F5.closeEdit()" aria-label="ปิด" class="rounded-lg px-3 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+                </div>
+                <div id="garageStoreEditFields" class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5"></div>
+                <div class="sticky bottom-0 flex justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
+                    <button type="button" onclick="GarageStoreF1F5.closeEdit()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">ยกเลิก</button>
+                    <button type="submit" class="rounded-xl bg-sky-700 px-4 py-2 text-sm font-bold text-white hover:bg-sky-800">บันทึกการแก้ไข</button>
+                </div>
+            </form>
+        </div>
 
         <!-- ========================================== -->
         <!-- TAB 7: QUOTATION / SALES OFFER (ใบเสนอราคา/ใบเสนอขาย) -->
@@ -11859,7 +11872,7 @@ function renderF1(){
    +'<td class="p-2 '+(low?'font-bold text-rose-700':'')+'">'+number(item.qty)+' / '+number(item.minQty)+(low?' · ต้องเติม':'')+'</td>'
    +'<td class="p-2"><input id="garageF1UseQty'+index+'" type="number" min="0.01" step="any" value="1" class="w-24 rounded-lg border border-slate-300 px-2 py-1"></td>'
    +'<td class="p-2"><div class="flex gap-1"><input id="garageF1UsePlate'+index+'" class="w-28 rounded-lg border border-slate-300 px-2 py-1" placeholder="ทะเบียน"><input id="garageF1UseJob'+index+'" class="w-28 rounded-lg border border-slate-300 px-2 py-1" placeholder="ใบงาน"></div></td>'
-   +'<td class="p-2"><div class="flex flex-wrap gap-1"><button type="button" onclick="GarageStoreF1F5.useF1('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกใช้ด่วน</button><button type="button" onclick="GarageStoreF1F5.requestF1('+index+')" class="rounded-lg bg-amber-500 px-2.5 py-1.5 text-slate-900 font-bold">ขอเติมเข้า F1</button></div></td>'
+   +'<td class="p-2"><div class="flex flex-wrap gap-1"><button type="button" onclick="GarageStoreF1F5.useF1('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกใช้ด่วน</button><button type="button" onclick="GarageStoreF1F5.requestF1('+index+')" class="rounded-lg bg-amber-500 px-2.5 py-1.5 text-slate-900 font-bold">ขอเติมเข้า F1</button><button type="button" onclick="GarageStoreF1F5.editF1('+index+')" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-white font-bold">แก้ไข</button><button type="button" onclick="GarageStoreF1F5.deleteF1('+index+')" class="rounded-lg bg-rose-600 px-2.5 py-1.5 text-white font-bold">ลบ</button></div></td>'
    +'</tr>';
  }).join(''):'<tr><td colspan="5" class="p-6 text-center text-slate-500">ยังไม่มีรายการใน F1 — ค้นหาอะไหล่และเพิ่มรายการด้านบน</td></tr>';
 }
@@ -11883,7 +11896,7 @@ function renderF5(){
    +'<td class="p-2">'+escHtml(item.status||'-')+'</td>'
    +'<td class="p-2">'+escHtml(item.holder||'-')+(item.note?'<div class="text-[10px] text-slate-500">'+escHtml(item.note)+'</div>':'')+'</td>'
    +'<td class="p-2 whitespace-nowrap">'+timeText(item.createdAt)+'</td>'
-   +'<td class="p-2"><div class="flex flex-wrap gap-1">'+(closed?'<span class="text-[11px] font-bold text-emerald-700">'+(item.status==='ส่งคืนสโตร์หลักแล้ว'?'ส่งคืนแล้ว':'เบิกใช้แล้ว')+'</span>':'<button type="button" onclick="GarageStoreF1F5.useF5('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกไปใช้ต่อ</button><button type="button" onclick="GarageStoreF1F5.returnF5('+index+')" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-white font-bold">ส่งคืนสโตร์หลัก</button>')+'</div></td>'
+   +'<td class="p-2"><div class="flex flex-wrap gap-1">'+(closed?'<span class="text-[11px] font-bold text-emerald-700">'+(item.status==='ส่งคืนสโตร์หลักแล้ว'?'ส่งคืนแล้ว':'เบิกใช้แล้ว')+'</span>':'<button type="button" onclick="GarageStoreF1F5.useF5('+index+')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-white font-bold">เบิกไปใช้ต่อ</button><button type="button" onclick="GarageStoreF1F5.returnF5('+index+')" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-white font-bold">ส่งคืนสโตร์หลัก</button>')+'<button type="button" onclick="GarageStoreF1F5.editF5('+index+')" class="rounded-lg bg-sky-700 px-2.5 py-1.5 text-white font-bold">แก้ไข</button><button type="button" onclick="GarageStoreF1F5.deleteF5('+index+')" class="rounded-lg bg-rose-600 px-2.5 py-1.5 text-white font-bold">ลบ</button></div></td>'
    +'</tr>';
  }).join(''):'<tr><td colspan="6" class="p-6 text-center text-slate-500">'+(query?'ไม่พบรายการที่ตรงกับคำค้น':'ยังไม่มีอะไหล่พักใน F5')+'</td></tr>';
 }
@@ -11910,6 +11923,91 @@ function setTab(tab){
  if(f5Summary)f5Summary.classList.toggle('hidden',activeTab!=='f5');
  if(title)title.textContent=activeTab==='f1'?'สโตร์อู่ (F1)':'ที่พักอะไหล่ (F5)';
  if(description)description.textContent=activeTab==='f1'?'จัดการอะไหล่กลุ่ม A ที่ใช้บ่อยสำหรับงานซ่อมในโซน F1':'ติดตามอะไหล่เหลือใช้และอะไหล่ที่พักรอในโซน F5';
+}
+let editTarget=null;
+function editField(label,id,value,type,extra){
+ return '<label class="text-xs font-bold text-slate-600">'+label+'<input id="'+id+'" type="'+(type||'text')+'" value="'+escHtml(value)+'" '+(extra||'')+' class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></label>';
+}
+function openEdit(zone,item,index){
+ const fields=document.getElementById('garageStoreEditFields'),modal=document.getElementById('garageStoreEditModal'),title=document.getElementById('garageStoreEditTitle');
+ if(!fields||!modal)return;
+ editTarget=zone==='f1'?{zone:zone,code:item.code}:{zone:zone,id:item.id,index:f5.holds.indexOf(item),createdAt:item.createdAt,name:item.name};
+ if(title)title.textContent=zone==='f1'?'แก้ไขรายการอะไหล่ F1':'แก้ไขรายการอะไหล่ F5';
+ if(zone==='f1'){
+  fields.innerHTML=editField('ชื่ออะไหล่','garageEditName',item.name,'text','required')
+   +editField('รหัสอะไหล่','garageEditCode',item.code,'text')
+   +editField('คงเหลือใน F1','garageEditQty',item.qty,'number','min="0" step="any" required')
+   +editField('จุดขั้นต่ำ (Min)','garageEditMin',item.minQty,'number','min="0" step="any" required');
+ }else{
+  const statuses=['ใช้ไม่หมด-เก็บไว้ใช้ต่อ','พักรอประกอบตามใบงาน','รอส่งคืนสโตร์หลัก','ส่งคืนสโตร์หลักแล้ว','เบิกไปใช้ต่อแล้ว'];
+  if(item.status&&!statuses.includes(item.status))statuses.push(item.status);
+  fields.innerHTML=editField('ชื่ออะไหล่','garageEditName',item.name,'text','required')
+   +editField('รหัสอะไหล่','garageEditCode',item.code,'text')
+   +editField('จำนวนที่เหลือ','garageEditQty',item.qty,'number','min="0.01" step="any" required')
+   +editField('ทะเบียนรถ (หัว)','garageEditPlate',item.plate,'text')
+   +editField('ทะเบียนรถ (หาง)','garageEditTrailer',item.trailer,'text')
+   +editField('อ้างอิงใบงาน','garageEditJob',item.jobId,'text')
+   +'<label class="text-xs font-bold text-slate-600">สถานะ<select id="garageEditStatus" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">'+statuses.map(status=>'<option value="'+escHtml(status)+'"'+(status===item.status?' selected':'')+'>'+escHtml(status)+'</option>').join('')+'</select></label>'
+   +editField('ชื่อผู้พัก','garageEditHolder',item.holder,'text')
+   +editField('หมายเหตุ','garageEditNote',item.note,'text');
+ }
+ modal.classList.remove('hidden');
+ modal.classList.add('flex');
+ const first=fields.querySelector('input');if(first)first.focus();
+}
+function editF1(index){const item=sortedF1()[index];if(item)openEdit('f1',item,index)}
+function editF5(index){const item=sortedF5()[index];if(item)openEdit('f5',item,index)}
+function closeEdit(){
+ const modal=document.getElementById('garageStoreEditModal');
+ if(modal){modal.classList.add('hidden');modal.classList.remove('flex')}
+ editTarget=null;
+}
+async function saveEdit(event){
+ if(event)event.preventDefault();
+ if(!editTarget)return;
+ const value=id=>String((document.getElementById(id)||{}).value||'').trim();
+ const name=value('garageEditName'),code=value('garageEditCode'),qty=Number(value('garageEditQty'));
+ if(!name)return toast('ระบุชื่ออะไหล่ก่อนบันทึก',true);
+ if(!Number.isFinite(qty)||qty<(editTarget.zone==='f1'?0:0.01))return toast(editTarget.zone==='f1'?'จำนวนคงเหลือใน F1 ต้องเป็นศูนย์หรือมากกว่า':'จำนวนอะไหล่ต้องมากกว่าศูนย์',true);
+ if(editTarget.zone==='f1'){
+  if(!code)return toast('ระบุรหัสอะไหล่ก่อนบันทึก',true);
+  const minQty=Number(value('garageEditMin'));
+  if(!Number.isFinite(minQty)||minQty<0)return toast('จุดขั้นต่ำ (Min) ต้องเป็นศูนย์หรือมากกว่า',true);
+  const next=normalizedF1(f1),record=next.items.find(item=>item.code===editTarget.code);
+  if(!record)return toast('ไม่พบรายการ F1 ที่ต้องการแก้ไข กรุณาเปิดรายการอีกครั้ง',true);
+  if(code&&next.items.some(item=>item!==record&&item.code===code))return toast('รหัสอะไหล่นี้มีอยู่ใน F1 แล้ว',true);
+  record.code=code;record.name=name;record.qty=qty;record.minQty=minQty;record.updatedAt=Date.now();
+  const ok=await commitLocal('f1',next);
+  if(ok){closeEdit();toast('บันทึกการแก้ไขรายการ '+name+' ใน F1 แล้ว')}
+  return;
+ }
+ const next=normalizedF5(f5),record=editTarget.id?next.holds.find(item=>item.id===editTarget.id):next.holds[editTarget.index];
+ if(!record||(editTarget.id&&record.id!==editTarget.id)||(!editTarget.id&&(record.createdAt!==editTarget.createdAt||record.name!==editTarget.name)))return toast('ไม่พบรายการ F5 ที่ต้องการแก้ไข กรุณาเปิดรายการอีกครั้ง',true);
+ Object.assign(record,{
+  code:code,name:name,qty:qty,plate:value('garageEditPlate'),trailer:value('garageEditTrailer'),
+  jobId:value('garageEditJob'),status:value('garageEditStatus'),holder:value('garageEditHolder'),
+  note:value('garageEditNote'),updatedAt:Date.now()
+ });
+ const ok=await commitLocal('f5',next);
+ if(ok){closeEdit();toast('บันทึกการแก้ไขรายการ '+name+' ใน F5 แล้ว')}
+}
+async function deleteF1(index){
+ const item=sortedF1()[index];if(!item)return;
+ if(!confirm('ยืนยันลบ '+item.name+' ออกจากโซน F1?'))return;
+ const next=normalizedF1(f1),itemIndex=next.items.findIndex(row=>row.code===item.code);
+ if(itemIndex<0)return toast('ไม่พบรายการ F1 ที่ต้องการลบ',true);
+ next.items.splice(itemIndex,1);
+ const ok=await commitLocal('f1',next);
+ if(ok)toast('ลบ '+item.name+' ออกจาก F1 แล้ว');
+}
+async function deleteF5(index){
+ const item=sortedF5()[index];if(!item)return;
+ if(!confirm('ยืนยันลบ '+item.name+' ออกจากโซน F5?'))return;
+ const next=normalizedF5(f5),itemIndex=item.id?next.holds.findIndex(row=>row.id===item.id):next.holds.indexOf(item);
+ if(itemIndex<0||itemIndex>=next.holds.length)return toast('ไม่พบรายการ F5 ที่ต้องการลบ',true);
+ next.holds.splice(itemIndex,1);
+ const ok=await commitLocal('f5',next);
+ if(ok)toast('ลบ '+item.name+' ออกจาก F5 แล้ว');
 }
 async function saveF1(){
  const part=resolvePart((document.getElementById('garageF1Part')||{}).value,false);
@@ -12002,7 +12100,7 @@ async function returnF5(index){
   toast('ส่งคืน/แจ้งสโตร์ไม่สำเร็จ กรุณาลองอีกครั้ง',true);
  }
 }
-window.GarageStoreF1F5={render:render,setTab:setTab,saveF1:saveF1,useF1:useF1,requestF1:requestF1,addF5:addF5,useF5:useF5,returnF5:returnF5,searchF5Parts:searchF5Parts,selectF5Part:selectF5Part,hideF5PartSuggestions:hideF5PartSuggestions,handleF5PartKey:handleF5PartKey,filterF5:filterF5};
+window.GarageStoreF1F5={render:render,setTab:setTab,saveF1:saveF1,useF1:useF1,requestF1:requestF1,addF5:addF5,useF5:useF5,returnF5:returnF5,editF1:editF1,editF5:editF5,saveEdit:saveEdit,closeEdit:closeEdit,deleteF1:deleteF1,deleteF5:deleteF5,searchF5Parts:searchF5Parts,selectF5Part:selectF5Part,hideF5PartSuggestions:hideF5PartSuggestions,handleF5PartKey:handleF5PartKey,filterF5:filterF5};
 window.addEventListener('storage',event=>{
  if(!event.key||event.key===F1_KEY||event.key===F5_KEY){
   f1=normalizedF1(read(F1_KEY,F1_DEFAULT));
