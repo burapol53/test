@@ -9873,8 +9873,8 @@ body.auth-ok #authScreen{display:none}
                 }
             }
             if (!Array.isArray(value) && !(value instanceof Uint8Array)) {
-                const candidate = value.dataUrl || value.base64 || value.data || value.photo;
-                if (candidate !== undefined) {
+                for (const candidate of [value.dataUrl, value.base64, value.data, value.photo, value.photoBase64, value.images]) {
+                    if (candidate === undefined || candidate === null) continue;
                     const normalized = hoPhotoDataUrl(candidate);
                     if (normalized) return normalized;
                 }
@@ -9892,7 +9892,34 @@ body.auth-ok #authScreen{display:none}
             }
             return 'data:image/jpeg;base64,' + btoa(binary);
         }
+        function hoPhotoDataUrls(value) {
+            if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Uint8Array)) {
+                for (const candidate of [value.photo, value.photoBase64, value.images, value.dataUrl, value.base64, value.data]) {
+                    if (candidate === undefined || candidate === null) continue;
+                    const sources = hoPhotoDataUrls(candidate);
+                    if (sources.length) return sources;
+                }
+            }
+            if (Array.isArray(value)) {
+                const sources = value.filter(item => typeof item === 'string' && /^data:image\//i.test(item.trim()));
+                if (sources.length) return Array.from(new Set(sources.map(hoPhotoDataUrl).filter(Boolean)));
+            }
+            const source = hoPhotoDataUrl(value);
+            return source ? [source] : [];
+        }
+        function hoPhotoValue(record, fallback) {
+            const sources = hoPhotoDataUrls(record);
+            const retained = sources.length ? sources : hoPhotoDataUrls(fallback);
+            return retained.length === 0 ? '' : retained.length === 1 ? retained[0] : retained;
+        }
+        function hoPhotoRecord(record, fallback) {
+            const normalized = Object.assign({}, record || {}, { photo: hoPhotoValue(record, fallback) });
+            delete normalized.photoBase64;
+            delete normalized.images;
+            return normalized;
+        }
         window.hoPhotoDataUrl = hoPhotoDataUrl;
+        window.hoPhotoDataUrls = hoPhotoDataUrls;
         function hoPhotoSetPending(pending) {
             hoPhotoPending = pending;
             const button = document.getElementById('hoSaveButton');
@@ -9933,7 +9960,7 @@ body.auth-ok #authScreen{display:none}
                 if (token !== hoPhotoPickToken) { URL.revokeObjectURL(url); return; }
                 try {
                     if (!im.naturalWidth || !im.naturalHeight) throw new Error('ขนาดรูปไม่ถูกต้อง');
-                    const scale = Math.min(1, 600 / im.naturalWidth, 600 / im.naturalHeight);
+                    const scale = Math.min(1, 480 / im.naturalWidth, 480 / im.naturalHeight);
                     const w = Math.max(1, Math.round(im.naturalWidth * scale));
                     const h = Math.max(1, Math.round(im.naturalHeight * scale));
                     const c = document.createElement('canvas');
@@ -9941,15 +9968,15 @@ body.auth-ok #authScreen{display:none}
                     const ctx = c.getContext('2d');
                     if (!ctx) throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
                     ctx.drawImage(im, 0, 0, w, h);
-                    const dataUrl = c.toDataURL('image/jpeg', 0.6);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.5);
                     if (dataUrl.length > 1000000) throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกินไป');
                     hoPhoto = dataUrl;
                     URL.revokeObjectURL(url);
                     hoPhotoPreviewUrl = '';
                     hoPhotoRender();
-                    hoPhotoSetStatus('พร้อมบันทึก · JPEG ' + w + '×' + h + ' · ประมาณ ' + Math.ceil(dataUrl.length * 0.75 / 1024) + ' KB');
+                    hoPhotoSetStatus('แนบรูปแล้ว (พร้อมซิงก์) · JPEG ' + w + '×' + h + ' · ประมาณ ' + Math.ceil(dataUrl.length * 0.75 / 1024) + ' KB');
                     console.log('[handover-photo] compressed', {
-                        width: w, height: h, quality: 0.6, originalBytes: f.size,
+                        width: w, height: h, quality: 0.5, originalBytes: f.size,
                         estimatedBytes: Math.ceil(dataUrl.length * 0.75), dataUrlChars: dataUrl.length
                     });
                     showToast('เพิ่มรูปถ่ายหลักฐานแล้ว (ย่อเป็น JPEG พร้อมซิงก์ข้ามเครื่อง)');
@@ -10148,8 +10175,7 @@ body.auth-ok #authScreen{display:none}
             hoBadge();
             if (changed.length && typeof window.saveHandoverRecordsToFirebase === 'function') {
                 window.saveHandoverRecordsToFirebase(changed).catch(error => {
-                    console.error('Firebase handover seen-state sync failed', error);
-                    showToast('อัปเดตสถานะอ่านแล้วในเครื่อง แต่ซิงก์ Firebase ไม่สำเร็จ', true);
+                    window.reportHandoverFirebaseSyncError(error);
                 });
             }
         }
@@ -10161,10 +10187,9 @@ body.auth-ok #authScreen{display:none}
             (Array.isArray(remoteRecords) ? remoteRecords : []).forEach(record => {
                 if (!record || !record.id) return;
                 const id = String(record.id);
-                const normalizedRecord = Object.assign({}, record);
-                if (record.photo) normalizedRecord.photo = hoPhotoDataUrl(record.photo) || '';
-                remoteById.set(id, normalizedRecord);
                 const local = localById.get(id);
+                const normalizedRecord = hoPhotoRecord(record, local);
+                remoteById.set(id, normalizedRecord);
                 const remoteUpdated = Number(normalizedRecord.updatedAt || normalizedRecord.createdAt) || 0;
                 const localUpdated = local ? Number(local.updatedAt || local.createdAt) || 0 : 0;
                 const localDeletedAt = Number(handoverDeletions[id]) || 0;
@@ -10186,7 +10211,9 @@ body.auth-ok #authScreen{display:none}
                     delete handoverDeletions[id];
                     localById.set(id, normalizedRecord);
                 } else {
-                    toUpload.push(local);
+                    const localRecord = hoPhotoRecord(local, normalizedRecord);
+                    localById.set(id, localRecord);
+                    toUpload.push(localRecord);
                 }
             });
             localById.forEach((record, id) => {
@@ -10226,13 +10253,14 @@ body.auth-ok #authScreen{display:none}
         window.reportHandoverFirebaseSyncError = function (error) {
             console.error('Firebase handover sync failed', error);
             const detail = hoFirebaseErrorDetail(error);
+            hoPhotoSetStatus('บันทึก Firebase ไม่สำเร็จ: ' + detail, true);
             showToast('ซิงก์หลักฐานส่งมอบกับ Firebase ไม่สำเร็จ: ' + detail, true);
             alert('บันทึกข้อมูลในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ\n' + detail + '\nข้อมูลในเครื่องยังคงอยู่ แต่จะยังไม่เห็นรูปบนอุปกรณ์อื่นจนกว่าจะซิงก์สำเร็จ');
         };
         function hoRow(h) {
-            const photo = hoPhotoDataUrl(h.photo);
+            const photos = hoPhotoDataUrls(h);
             return `<div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
-                    ${photo ? `<img src="${esc(photo)}" alt="photo" title="รูปถ่ายผู้รับ" style="height:52px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer" onclick="hoOpen('${h.id}')">` : ''}
+                    ${photos.map(photo => `<img src="${esc(photo)}" alt="photo" title="รูปถ่ายผู้รับ" style="height:52px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer" onclick="hoOpen('${h.id}')">`).join('')}
                     <div class="min-w-0 flex-1">
                         <div class="text-xs font-bold text-slate-800">${esc(h.type)} • ${esc([h.head, h.trailer].filter(Boolean).join(' / ') || '-')}</div>
                         <div class="text-[11px] text-slate-500">${esc(String(h.when || '').replace('T', ' '))} • ผู้ส่งมอบ ${esc(h.from || '-')} → ผู้รับ ${esc(h.to || '-')}</div>
@@ -10302,7 +10330,7 @@ body.auth-ok #authScreen{display:none}
         }
         function hoView(id) {
             const h = handovers.find(x => x.id === id); if (!h) return;
-            const photo = hoPhotoDataUrl(h.photo);
+            const photos = hoPhotoDataUrls(h);
             const old = document.getElementById('hoModal'); if (old) old.remove();
             const m = document.createElement('div');
             m.id = 'hoModal';
@@ -10314,7 +10342,7 @@ body.auth-ok #authScreen{display:none}
                     <p class="text-[11px] text-slate-500">${esc(String(h.when || '').replace('T', ' '))} • ผู้ส่งมอบ ${esc(h.from || '-')} → ผู้รับ ${esc(h.to || '-')}</p></div>
                     <button type="button" onclick="document.getElementById('hoModal').remove()" class="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-500 text-xs font-bold">ปิด</button>
                 </div>
-                ${photo ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">รูปถ่ายผู้รับรถ</div><img src="${esc(photo)}" alt="photo" class="w-full max-h-[46vh] object-contain rounded-xl border border-slate-300 bg-slate-50"></div>` : '<p class="text-[11px] text-slate-400">ไม่มีรูปถ่าย</p>'}
+                ${photos.length ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">รูปถ่ายผู้รับรถ</div><div class="flex flex-wrap gap-2">${photos.map(photo => `<img src="${esc(photo)}" alt="photo" class="max-w-full max-h-[46vh] object-contain rounded-xl border border-slate-300 bg-slate-50">`).join('')}</div></div>` : '<p class="text-[11px] text-slate-400">ไม่มีรูปถ่าย</p>'}
                 <div class="grid grid-cols-2 gap-2">
                     ${h.sigFrom ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">ลายเซ็นผู้ส่งมอบ</div><img src="${h.sigFrom}" alt="sig-from" class="w-full h-24 object-contain rounded-lg border border-slate-300 bg-white"></div>` : ''}
                     ${h.sigTo ? `<div><div class="text-[11px] font-bold text-slate-600 mb-1">ลายเซ็นผู้รับ / พขร.</div><img src="${h.sigTo}" alt="sig-to" class="w-full h-24 object-contain rounded-lg border border-slate-300 bg-white"></div>` : ''}
@@ -10325,7 +10353,7 @@ body.auth-ok #authScreen{display:none}
         }
         function hoPrint(id) {
             const h = handovers.find(x => x.id === id); if (!h) return;
-            const photo = hoPhotoDataUrl(h.photo);
+            const photos = hoPhotoDataUrls(h);
             const w = window.open('', '_blank');
             if (!w) return showToast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์', true);
             const img = (d, l) => d ? `<div class="sig"><div class="lbl">${l}</div><img src="${d}" alt=""></div>` : '';
@@ -10347,7 +10375,7 @@ b{font-weight:700}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;m
 <div class="row"><div><div class="k">ทะเบียนหัว</div><b>${esc(h.head || '-')}</b></div><div><div class="k">ทะเบียนหาง</div><b>${esc(h.trailer || '-')}</b></div></div>
 <div class="row"><div><div class="k">ผู้ส่งมอบ</div><b>${esc(h.from || '-')}</b></div><div><div class="k">ผู้รับ / พขร.</div><b>${esc(h.to || '-')}</b></div></div>
 </div>
-${photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้รับรถ (หลักฐานผู้รับมอบ)</div><img src="${esc(photo)}" alt=""></div>` : ''}
+${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผู้รับรถ (หลักฐานผู้รับมอบ)</div><img src="${esc(photo)}" alt=""></div>`).join('')}
 <div class="sigs">${img(h.sigFrom, 'ลายเซ็นผู้ส่งมอบ')}${img(h.sigTo, 'ลายเซ็นผู้รับ / พขร.')}</div>
 <div class="sign">พิมพ์เมื่อ ${new Date().toLocaleString('th-TH')}</div>
 </body></html>`);
@@ -13721,10 +13749,10 @@ function tb(){const q=(window.fq||'').toLowerCase(),fs=window.fs||'';const fw=wi
  const key=q+'|'+fs+'|'+fw;if(key!==tbk){tbk=key;tbn=100}$('cn').textContent='แสดง '+Math.min(tbn,L.length)+' จาก '+L.length+' รายการที่ตรงเงื่อนไข จากทั้งหมด '+rows.length+' รายการ | คลิกรหัส/ชื่อสินค้าเพื่อดูประวัติการเบิก-รับ | แก้ช่องกล่องได้เลย';
  $('tb').innerHTML='<table><tr><th>รหัส</th><th>ชื่อ (คลิกดูประวัติ)</th><th>รูป</th><th>หน่วย</th><th>คลัง</th><th>ยอดยกมา</th><th>รับ</th><th>เบิก</th><th>คงเหลือ</th><th>ค้างรับ</th><th>ราคา</th><th>เฉลี่ย/วัน</th><th>กลุ่ม</th><th>LT</th><th>SS</th><th>ROP</th><th>EOQ</th><th>สถานะ</th><th>ควรสั่ง</th><th></th></tr>'+L.slice(0,tbn).map(rowHtml).join('')+'</table>'+(L.length>tbn?`<div style="padding:10px;text-align:center"><button class="b" onclick="tbn+=100;tb()">แสดงเพิ่มอีก 100 รายการ</button> <button class="b g" onclick="tbn=1e9;tb()">แสดงทั้งหมด (${L.length})</button></div>`:'')}
 function rowHtml(r){const c=r.it.c,x=(k,v)=>`<td><input type=number step=any value="${v}" onchange="ed('${c}','${k}',this.value)"></td>`;
- return`<tr id="r${c}"><td class=lk onclick="hist('${c}')">${c}</td><td class=lk onclick="hist('${c}')">${e(r.it.n)}${r.it.d?'<br><small style="color:#666;text-decoration:none">'+e(r.it.d)+'</small>':''}</td><td>${thumb(c)}</td><td>${e(r.it.u)}</td><td>${e(r.it.w||'')}</td>${x('o',r.it.o)}<td class="n cx">${fm(r.inn,1)}</td><td class="n cx">${fm(r.out,1)}</td><td class="n cx"><b>${r.it.g?'-':fm(r.st,1)}</b></td>${x('po',r.it.po)}${x('p',r.it.p)}<td class="n cx">${fm(r.d,2)}</td><td class=cx title="${e(POL[r.seg])}">${r.seg}</td>${x('lt',r.lt)}<td class="n cx">${fm(r.ss)}</td><td class="n cx">${fm(r.rop)}</td><td class="n cx">${fm(r.eoq)}</td><td class="cx s-${r.stt}">${r.it.g?r.stt:`<select title="${r.it.ms?'ตั้งเอง (อัตโนมัติ: '+r.auto+')':'อัตโนมัติ'}" onchange="setSt('${c}',this.value)" style="font:inherit;padding:2px;${r.it.ms?'font-weight:bold;border:2px solid #b91c1c':''}"><option value="">${r.it.ms?'↺ อัตโนมัติ ('+r.auto+')':r.stt}</option>${['สั่งซื้อ','ใกล้ถึงจุดสั่ง','ปกติ','ไม่เคลื่อนไหว','ติดลบ-ตรวจสอบ'].filter(x=>x!=r.stt||!r.it.ms).map(x=>`<option ${x==r.it.ms?'selected':''}>${x}</option>`).join('')}</select>`}</td><td class="n cx">${r.q?fm(r.q):''}</td><td style="white-space:nowrap"><button class=x title="แก้ไขชื่อ/รายละเอียด" onclick="editItem('${c}')">✏️</button><button class=x title="ลบสินค้านี้" onclick="delItem('${c}')">🗑</button></td></tr>`}
-function hist(c){window.__hSku=String(c);const r=rows.find(r=>r.it.c==c),it=r.it,srt=(a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0,I=S.iss.filter(x=>x[2]==c).sort(srt),R=S.rec.filter(x=>x[3]==c).sort(srt),A={};
+ return`<tr id="r${c}"><td class=lk onclick="hist('${c}')">${c}</td><td class=lk onclick="hist('${c}')">${e(r.it.n)}${r.it.d?'<br><small style="color:#666;text-decoration:none">'+e(r.it.d)+'</small>':''}</td><td>${thumb(c)}${imgStatusHtml(c,!!imgPhotoDataUrl(IMG[c]))}</td><td>${e(r.it.u)}</td><td>${e(r.it.w||'')}</td>${x('o',r.it.o)}<td class="n cx">${fm(r.inn,1)}</td><td class="n cx">${fm(r.out,1)}</td><td class="n cx"><b>${r.it.g?'-':fm(r.st,1)}</b></td>${x('po',r.it.po)}${x('p',r.it.p)}<td class="n cx">${fm(r.d,2)}</td><td class=cx title="${e(POL[r.seg])}">${r.seg}</td>${x('lt',r.lt)}<td class="n cx">${fm(r.ss)}</td><td class="n cx">${fm(r.rop)}</td><td class="n cx">${fm(r.eoq)}</td><td class="cx s-${r.stt}">${r.it.g?r.stt:`<select title="${r.it.ms?'ตั้งเอง (อัตโนมัติ: '+r.auto+')':'อัตโนมัติ'}" onchange="setSt('${c}',this.value)" style="font:inherit;padding:2px;${r.it.ms?'font-weight:bold;border:2px solid #b91c1c':''}"><option value="">${r.it.ms?'↺ อัตโนมัติ ('+r.auto+')':r.stt}</option>${['สั่งซื้อ','ใกล้ถึงจุดสั่ง','ปกติ','ไม่เคลื่อนไหว','ติดลบ-ตรวจสอบ'].filter(x=>x!=r.stt||!r.it.ms).map(x=>`<option ${x==r.it.ms?'selected':''}>${x}</option>`).join('')}</select>`}</td><td class="n cx">${r.q?fm(r.q):''}</td><td style="white-space:nowrap"><button class=x title="แก้ไขชื่อ/รายละเอียด" onclick="editItem('${c}')">✏️</button><button class=x title="ลบสินค้านี้" onclick="delItem('${c}')">🗑</button></td></tr>`}
+function hist(c){window.__hSku=String(c);const photos=imgPhotoDataUrls(IMG[c]),photo=photos[0]||'',hasPhoto=!!photo,r=rows.find(r=>r.it.c==c),it=r.it,srt=(a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0,I=S.iss.filter(x=>x[2]==c).sort(srt),R=S.rec.filter(x=>x[3]==c).sort(srt),A={};
  I.forEach(x=>{const k=x[6]||'(ไม่ระบุผู้เบิก)',a=A[k]=A[k]||{n:0,q:0};a.n++;a.q+=x[3]});const T2=Object.entries(A).sort((a,b)=>b[1].q-a[1].q);
- $('mc').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><h3>${it.c} — ${e(it.n)}</h3><span style="white-space:nowrap"><button class="b" onclick="editItem('${c}')">✏️ แก้ไข</button> <button class="b g" onclick="closeH()">✕ ปิด</button></span></div>${it.d?'<div style="color:#555;margin-top:4px">'+e(it.d)+'</div>':''}<div style="margin:8px 0">${IMG[c]?`<img src="${IMG[c]}" style="max-width:100%;max-height:280px;border-radius:8px;display:block;margin-bottom:6px">`:'<small>ยังไม่มีรูปสินค้า</small> '}<button class="b" onclick="pickImg('${c}')">📷 ${IMG[c]?'เปลี่ยนรูป':'เพิ่มรูป'}</button> ${IMG[c]?`<button class="b g" onclick="delImg('${c}')">ลบรูป</button>`:''}</div><p>คงเหลือ <b>${fm(r.st,2)}</b> ${e(it.u)} | เบิกรวม <b>${fm(I.reduce((a,x)=>a+x[3],0),2)}</b> (${I.length} ครั้ง) | รับเข้า ${R.length} ครั้ง | กลุ่ม ${r.seg} | สถานะ ${r.stt}</p>
+ $('mc').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><h3>${it.c} — ${e(it.n)}</h3><span style="white-space:nowrap"><button class="b" onclick="editItem('${c}')">✏️ แก้ไข</button> <button class="b g" onclick="closeH()">✕ ปิด</button></span></div>${it.d?'<div style="color:#555;margin-top:4px">'+e(it.d)+'</div>':''}<div style="margin:8px 0">${photos.length?photos.map(p=>`<img src="${e(p)}" style="max-width:100%;max-height:280px;border-radius:8px;display:block;margin-bottom:6px">`).join(''):'<small>ยังไม่มีรูปสินค้า</small> '}<button class="b" onclick="pickImg('${c}')">📷 ${hasPhoto?'เปลี่ยนรูป':'เพิ่มรูป'}</button> ${hasPhoto?`<button class="b g" onclick="delImg('${c}')">ลบรูป</button>`:''}${imgStatusHtml(c,hasPhoto,true)}</div><p>คงเหลือ <b>${fm(r.st,2)}</b> ${e(it.u)} | เบิกรวม <b>${fm(I.reduce((a,x)=>a+x[3],0),2)}</b> (${I.length} ครั้ง) | รับเข้า ${R.length} ครั้ง | กลุ่ม ${r.seg} | สถานะ ${r.stt}</p>
  <b>สรุปตามผู้เบิก</b><div class="tw" style="max-height:200px"><table><tr><th>ผู้เบิก</th><th>ครั้ง</th><th>จำนวนรวม</th></tr>${T2.map(([k,a])=>`<tr><td>${e(k)}</td><td class=n>${a.n}</td><td class=n>${fm(a.q,2)}</td></tr>`).join('')||'<tr><td colspan=3>ยังไม่มีประวัติเบิก</td></tr>'}</table></div>
  <p><b>ประวัติการเบิก (ใหม่ → เก่า)</b>${I.length>300?' <small>แสดง 300 รายการล่าสุด จากทั้งหมด '+I.length+'</small>':''}</p><div class="tw" style="max-height:280px"><table><tr><th>วันที่</th><th>เลขที่ใบเบิก</th><th>ผู้เบิก</th><th>รถ / งานที่เบิกให้</th><th>จำนวน</th><th>ต้นทุน</th></tr>${I.slice(0,300).map(x=>`<tr><td>${dd(x[0])}</td><td>${e(x[1])}</td><td>${e(x[6])}</td><td>${e(x[5])}</td><td class=n>${fm(x[3],2)}</td><td class=n>${fm(x[4],2)}</td></tr>`).join('')}</table></div>
  <p><b>ประวัติรับเข้า</b></p><div class="tw" style="max-height:200px"><table><tr><th>วันที่</th><th>เลขที่เอกสาร</th><th>PO</th><th>ผู้ขาย</th><th>จำนวน (หน่วยซื้อ)</th><th>ราคา/หน่วย</th></tr>${R.map(x=>`<tr><td>${dd(x[0])}</td><td>${e(x[1])}</td><td>${e(x[2])}</td><td>${e(x[6])}</td><td class=n>${fm(x[4],2)}</td><td class=n>${fm(x[5],2)}</td></tr>`).join('')||'<tr><td colspan=6>ยังไม่มีประวัติรับเข้า</td></tr>'}</table></div>`;$('md').style.display='block'}
@@ -13924,15 +13952,87 @@ async function imp(el){
  }catch(x){uiToast('ไฟล์ไม่ถูกต้อง หรือไม่พบชีต _BACKUP_JSON',true)}
  el.value='';
 }
-let IMG={},idb;
+let IMG={},idb,imgUiStatus={};
+function imgPhotoDataUrl(value){
+ if(typeof value==='string'){
+  const s=value.trim();
+  if(/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\r\n]+$/i.test(s))return s;
+  const b=s.replace(/\s/g,'');return b.length>=16&&/^[A-Za-z0-9+/]+={0,2}$/.test(b)?'data:image/jpeg;base64,'+b:'';
+ }
+ if(!value||typeof value!=='object')return'';
+ if(Array.isArray(value)){
+  const imageValues=value.filter(x=>typeof x==='string'&&/^data:image\//i.test(x.trim()));
+  if(imageValues.length)return imgPhotoDataUrl(imageValues[0]);
+ }
+ if(!Array.isArray(value)&&!(value instanceof Uint8Array)){
+  for(const candidate of [value.dataUrl,value.base64,value.data,value.photo,value.photoBase64,value.images]){if(candidate===undefined||candidate===null)continue;const data=imgPhotoDataUrl(candidate);if(data)return data}
+  const keys=Object.keys(value);
+  if(!keys.length||!keys.every(k=>/^\d+$/.test(k)))return'';
+  value=keys.sort((a,b)=>Number(a)-Number(b)).map(k=>value[k]);
+ }
+ if(!Array.isArray(value)&&!(value instanceof Uint8Array))return'';
+ const bytes=Array.from(value);
+ if(!bytes.length||!bytes.every(x=>Number.isInteger(Number(x))&&Number(x)>=0&&Number(x)<=255))return'';
+ let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode.apply(null,bytes.slice(i,i+0x8000).map(Number));
+ return'data:image/jpeg;base64,'+btoa(binary);
+}
+function imgPhotoDataUrls(value){
+ if(value&&typeof value==='object'&&!Array.isArray(value)&&!(value instanceof Uint8Array)){
+  for(const candidate of [value.photo,value.photoBase64,value.images,value.dataUrl,value.base64,value.data]){if(candidate===undefined||candidate===null)continue;const sources=imgPhotoDataUrls(candidate);if(sources.length)return sources}
+ }
+ if(Array.isArray(value)){
+  const sources=value.filter(x=>typeof x==='string'&&/^data:image\//i.test(x.trim())).map(imgPhotoDataUrl).filter(Boolean);
+  if(sources.length)return Array.from(new Set(sources));
+ }
+ const source=imgPhotoDataUrl(value);return source?[source]:[];
+}
+function imgPhotoValue(value){const sources=imgPhotoDataUrls(value);return sources.length===0?'':sources.length===1?sources[0]:sources}
+function imgSetStatus(c,text,error){imgUiStatus[c]={text:text,error:!!error};document.querySelectorAll('[data-img-upload-status]').forEach(el=>{if(el.getAttribute('data-img-upload-status')===String(c)){el.textContent=text;el.style.color=error?'#b91c1c':'#477';}})}
+function imgStatusHtml(c,hasImage,showSaved){const s=imgUiStatus[c]||(showSaved&&hasImage?{text:'แนบรูปแล้ว (พร้อมซิงก์)',error:false}:null);return s?`<small data-img-upload-status="${e(c)}" style="display:block;margin-top:5px;color:${s.error?'#b91c1c':'#477'}">${e(s.text)}</small>`:''}
 function idbOpen(){return new Promise(r=>{try{const q=indexedDB.open('stkimg',1);q.onupgradeneeded=()=>q.result.createObjectStore('i');q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch(x){r()}})}
-function idbAll(){return new Promise(r=>{if(!idb)return r();try{const q=idb.transaction('i').objectStore('i').openCursor();q.onsuccess=()=>{const c=q.result;if(c){IMG[c.key]=c.value;c.continue()}else r()};q.onerror=()=>r()}catch(x){r()}})}
-function idbPut(k,v){try{if(!idb)return;const o=idb.transaction('i','readwrite').objectStore('i');v?o.put(v,k):o.delete(k)}catch(x){}}
-function thumb(c){return IMG[c]?`<img loading="lazy" decoding="async" src="${IMG['t'+c]||IMG[c]}" onclick="hist('${c}')" style="width:44px;height:44px;object-fit:cover;border-radius:5px;cursor:pointer;display:block">`:`<button class="x" title="เพิ่มรูป" onclick="pickImg('${c}')">📷</button>`}
+function idbAll(){return new Promise(r=>{if(!idb)return r();try{const q=idb.transaction('i').objectStore('i').openCursor();q.onsuccess=()=>{const c=q.result;if(c){const data=imgPhotoValue(c.value);if(data)IMG[c.key]=data;c.continue()}else r()};q.onerror=()=>r()}catch(x){r()}})}
+function idbPut(k,v){try{if(!idb)return;const o=idb.transaction('i','readwrite').objectStore('i');if(v===null||v===undefined)o.delete(k);else{const data=imgPhotoValue(v);if(data)o.put(data,k)}}catch(x){}}
+function thumb(c){const d=imgPhotoDataUrl(IMG[c]),t=imgPhotoDataUrl(IMG['t'+c])||d;return d?`<img loading="lazy" decoding="async" src="${e(t)}" onclick="hist('${c}')" style="width:44px;height:44px;object-fit:cover;border-radius:5px;cursor:pointer;display:block">`:`<button class="x" title="เพิ่มรูป" onclick="pickImg('${c}')">📷</button>`}
 function refreshImg(c){const o=$('md').style.display=='block';draw();if(o)hist(c)}
-function pickImg(c){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const fl=f.files[0];if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const d=cv.toDataURL('image/jpeg',.75),k2=Math.min(1,96/Math.max(im.width,im.height)),c2=document.createElement('canvas');c2.width=Math.round(im.width*k2);c2.height=Math.round(im.height*k2);c2.getContext('2d').drawImage(im,0,0,c2.width,c2.height);const d2=c2.toDataURL('image/jpeg',.7);IMG[c]=d;IMG['t'+c]=d2;idbPut(c,d);idbPut('t'+c,d2);URL.revokeObjectURL(u);refreshImg(c);try{window.PGSImgSync&&PGSImgSync.localSet(c)}catch(e){}};im.onerror=()=>alert('เปิดรูปนี้ไม่ได้');im.src=u};f.click()}
-function delImg(c){if(confirm('ลบรูปนี้?')){delete IMG[c];delete IMG['t'+c];idbPut(c,null);idbPut('t'+c,null);refreshImg(c);try{window.PGSImgSync&&PGSImgSync.localDel(c)}catch(e){}}}
-async function impImg(el){const f=el.files[0];if(!f)return;try{const o=await window.__pgsReadXlsxBackup(f,'_IMG_BACKUP_JSON');if(!o||typeof o!=='object')throw new Error('invalid');Object.keys(o).forEach(k=>{IMG[k]=o[k];idbPut(k,o[k])});draw();try{window.PGSImgSync&&PGSImgSync.afterImport()}catch(e){};uiToast('นำเข้ารูป '+Object.keys(o).length+' รูปจาก Excel แล้ว')}catch(x){uiToast('ไฟล์รูปไม่ถูกต้อง หรือไม่พบชีต _IMG_BACKUP_JSON',true)}el.value='';}
+function pickImg(c){
+ const f=document.createElement('input');f.type='file';f.accept='image/*';
+ f.onchange=()=>{
+  const file=f.files&&f.files[0];if(!file)return;
+  imgSetStatus(c,'กำลังเตรียมรูป...',false);if($('md').style.display!=='block')draw();
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{
+   try{
+    if(!im.naturalWidth||!im.naturalHeight)throw new Error('ขนาดรูปไม่ถูกต้อง');
+    const scale=Math.min(1,480/im.naturalWidth,480/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*scale)),h=Math.max(1,Math.round(im.naturalHeight*scale)),cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
+    ctx.drawImage(im,0,0,w,h);const data=cv.toDataURL('image/jpeg',.5);
+    if(data.length>1000000)throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกิน 1 MB');
+    const thumbScale=Math.min(1,96/w,96/h),tw=Math.max(1,Math.round(w*thumbScale)),th=Math.max(1,Math.round(h*thumbScale)),tc=document.createElement('canvas');
+    tc.width=tw;tc.height=th;const tctx=tc.getContext('2d');if(!tctx)throw new Error('เตรียมภาพตัวอย่างไม่ได้');
+    tctx.drawImage(cv,0,0,tw,th);const thumb=tc.toDataURL('image/jpeg',.5);
+    IMG[c]=data;IMG['t'+c]=thumb;idbPut(c,data);idbPut('t'+c,thumb);
+    imgSetStatus(c,'แนบรูปแล้ว (พร้อมซิงก์)',false);refreshImg(c);
+    let syncResult;
+    try{if(window.PGSImgSync)syncResult=PGSImgSync.localSet(c)}catch(error){syncResult=Promise.reject(error)}
+    if(syncResult&&typeof syncResult.then==='function'){
+     syncResult.then(ok=>{
+      if(ok===false){
+       if(!navigator.onLine||!imgOnline())imgSetStatus(c,'แนบรูปแล้ว (รอออนไลน์/เปิด Cloud relay เพื่อซิงก์)',false);
+       else{const detail=String(imgLastStatus||imgPollErr||'Cloud relay ไม่ตอบรับ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Cloud ไม่สำเร็จ: '+detail,true)}
+      }
+     }).catch(error=>{const detail=String(error&&error.message||error||'ไม่ทราบสาเหตุ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Cloud ไม่สำเร็จ: '+detail,true)});
+    }else if(!window.PGSImgSync){imgSetStatus(c,'แนบรูปแล้ว (ซิงก์จะเริ่มเมื่อระบบพร้อม)',false)}
+    console.log('[store-image] compressed',{sku:c,width:w,height:h,quality:.5,originalBytes:file.size,estimatedBytes:Math.ceil(data.length*.75)});
+   }catch(error){imgSetStatus(c,'เตรียมรูปไม่สำเร็จ: '+error.message,true);uiToast('เตรียมรูปไม่สำเร็จ: '+error.message,true)}
+   finally{URL.revokeObjectURL(url)}
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);imgSetStatus(c,'เปิดรูปนี้ไม่ได้ ลองเลือกไฟล์ใหม่',true);uiToast('เปิดรูปนี้ไม่ได้',true)};
+  im.src=url;
+ };
+ f.click()
+}
+function delImg(c){if(confirm('ลบรูปนี้?')){delete IMG[c];delete IMG['t'+c];delete imgUiStatus[c];idbPut(c,null);idbPut('t'+c,null);refreshImg(c);try{window.PGSImgSync&&PGSImgSync.localDel(c)}catch(e){}}}
+async function impImg(el){const f=el.files[0];if(!f)return;try{const o=await window.__pgsReadXlsxBackup(f,'_IMG_BACKUP_JSON');if(!o||typeof o!=='object')throw new Error('invalid');let count=0;Object.keys(o).forEach(k=>{const data=imgPhotoValue(o[k]);if(!data)return;IMG[k]=data;idbPut(k,data);count++});draw();try{window.PGSImgSync&&PGSImgSync.afterImport()}catch(e){};uiToast('นำเข้ารูป '+count+' รูปจาก Excel แล้ว')}catch(x){uiToast('ไฟล์รูปไม่ถูกต้อง หรือไม่พบชีต _IMG_BACKUP_JSON',true)}el.value='';}
 load();autoSeed();calc();draw();idbOpen().then(idbAll).then(()=>{if(Object.keys(IMG).length)draw();try{window.dispatchEvent(new Event('pgs-img-ready'))}catch(e){}});
 <\/script>
 <script>
@@ -14338,8 +14438,8 @@ try{imgAskAt=+localStorage.getItem(IMG_ASKKEY)||0}catch(e){}
 function imgSaveH(){try{localStorage.setItem(IMG_HKEY,JSON.stringify(imgHashes))}catch(e){}}
 function imgSaveD(){try{localStorage.setItem(IMG_DKEY,JSON.stringify(imgDels))}catch(e){}}
 function imgTopic(){return 'https://ntfy.sh/smart_garage_18w_img_'+roomClean()}
-function imgHash(v){v=String(v||'');let x=2166136261>>>0;for(let i=0;i<v.length;i++){x^=v.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x.toString(36)}
-function imgSkus(){return Object.keys(IMG).filter(k=>k.charAt(0)!=='t'&&IMG[k])}
+function imgHash(v){v=String(imgPhotoDataUrl(v)||v||'');let x=2166136261>>>0;for(let i=0;i<v.length;i++){x^=v.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x.toString(36)}
+function imgSkus(){return Object.keys(IMG).filter(k=>k.charAt(0)!=='t'&&imgPhotoDataUrl(IMG[k]))}
 function imgOnline(){return !!(cfg.relay&&navigator.onLine)}
 function imgPost(o){if(!imgOnline())return Promise.resolve(false);return fetch(imgTopic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.ok).catch(()=>false)}
 function imgSleep(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -14351,27 +14451,28 @@ function imgRefresh(){
   imgLastAt=Date.now();
 }
 function imgBlobToData(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
-function imgMakeThumb(d){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const k=Math.min(1,96/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k)||1;c.height=Math.round(im.height*k)||1;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))}catch(e){res(null)}};im.onerror=()=>res(null);im.src=d})}
+function imgMakeThumb(d){return new Promise(res=>{const src=imgPhotoDataUrl(d);if(!src)return res(null);const im=new Image();im.onload=()=>{try{const k=Math.min(1,96/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k)||1;c.height=Math.round(im.height*k)||1;const ctx=c.getContext('2d');if(!ctx)return res(null);ctx.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src})}
 function imgApply(sku,d,h){
-  IMG[sku]=d;idbPut(sku,d);
-  imgMakeThumb(d).then(t=>{if(t){IMG['t'+sku]=t;idbPut('t'+sku,t)}});
+  const data=imgPhotoDataUrl(d);if(!data)return false;
+  IMG[sku]=data;idbPut(sku,data);
+  imgMakeThumb(data).then(t=>{if(t){IMG['t'+sku]=t;idbPut('t'+sku,t)}});
   imgHashes[sku]={h:h,at:Date.now()};imgSaveH();
   if(imgDels[sku]){delete imgDels[sku];imgSaveD()}
-  imgRefresh();
+  imgRefresh();return true;
 }
 function imgRemoveLocal(sku){
   delete IMG[sku];delete IMG['t'+sku];idbPut(sku,null);idbPut('t'+sku,null);
   delete imgHashes[sku];imgSaveH();imgRefresh();
 }
 function imgPublish(sku){
-  if(!IMG[sku]||imgDels[sku])return Promise.resolve(false);
+  if(!imgPhotoDataUrl(IMG[sku])||imgDels[sku])return Promise.resolve(false);
   imgPutQ=imgPutQ.catch(()=>{}).then(async()=>{
     const wait=Math.max(0,imgLastPut+8000-Date.now());
     if(wait){await imgSleep(wait)}
     if(Date.now()<imgBackoff){await imgSleep(imgBackoff-Date.now())}
     imgLastPut=Date.now();
     if(!imgOnline()||!IMG[sku]||imgDels[sku])return false;
-    const dd=IMG[sku],h=imgHash(dd);
+    const dd=imgPhotoDataUrl(IMG[sku]);if(!dd)return false;const h=imgHash(dd);
     try{
       const b=await fetch(dd).then(r=>r.blob());
       const meta={t:'PGSIMG',v:1,room:cfg.room,op:'set',sku:sku,hash:h,at:Date.now(),from:inst};
@@ -14427,7 +14528,7 @@ function imgHandle(m,ev){
     fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>imgBlobToData(b)).then(d=>{
       if(imgHash(d)!==m.hash)throw 0;
       if((imgDels[m.sku]||0)>=sat)return;
-      imgApply(m.sku,d,m.hash);
+      if(!imgApply(m.sku,d,m.hash))throw new Error('รูปที่รับมาไม่ถูกต้อง');
       if((imgDels[m.sku]||0)<sat){delete imgDels[m.sku];imgSaveD()}
     }).catch(()=>{imgRequest(m.sku,m.hash)});
   }else if(m.op==='del'){
@@ -14529,7 +14630,7 @@ function imgSyncCard(){
    +'<div class="f" style="margin-top:8px"><button class="b" onclick="PGSImgSync.syncNow()">🔄 ซิงก์รูปเดี๋ยวนี้</button> <button class="b g" onclick="PGSImgSync.pushAll()">☁ ส่งรูปในเครื่องนี้ทั้งหมด</button></div>'
    +'<small>รูปที่เพิ่ม/ลบจากเครื่องนี้จะขึ้น Cloud และเครื่องอื่นที่เปิดแอปอยู่จะได้ภายใน ~1 นาที (ใช้รหัสอู่ + Cloud relay เดียวกัน) · ไฟล์บน Cloud ฟรีอยู่ 3 ชั่วโมง แต่รูปที่รับแล้วจะถูกเก็บในเครื่องถาวร · ถ้าอีกเครื่องปิดไว้นาน ให้เปิดทั้งสองเครื่องแล้วกดปุ่มด้านบน</small></div>';
 }
-window.PGSImgSync={localSet:function(c){if(imgDels[c]){delete imgDels[c];imgSaveD()}imgComputeMissingHashes();imgPublish(c);imgQueueRetry(2500)},localDel:imgSendDel,afterImport:function(){imgComputeMissingHashes();imgSeedStarted=false;imgSeed();imgQueueRetry(1500)},syncNow:imgSyncNow,pushAll:imgPushAll};
+window.PGSImgSync={localSet:function(c){if(imgDels[c]){delete imgDels[c];imgSaveD()}imgComputeMissingHashes();const pending=imgPublish(c);imgQueueRetry(2500);return pending},localDel:imgSendDel,afterImport:function(){imgComputeMissingHashes();imgSeedStarted=false;imgSeed();imgQueueRetry(1500)},syncNow:imgSyncNow,pushAll:imgPushAll};
 window.addEventListener('pgs-img-ready',function(){
   imgComputeMissingHashes();
   setTimeout(function(){imgSeed();imgAsk();imgPoll(false)},1200);
@@ -15680,23 +15781,28 @@ function reportHandoverSyncError(error) {
 async function writeHandoverRecordToFirebase(record, reserved) {
   if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์หลักฐาน");
   if (!record || !record.id) throw new Error("ข้อมูลหลักฐานไม่ครบ");
-  const photo = record.photo && typeof window.hoPhotoDataUrl === "function"
-    ? window.hoPhotoDataUrl(record.photo)
-    : String(record.photo || "");
-  if (record.photo && !photo) throw new Error("รูปอยู่ในรูปแบบที่ไม่รองรับ กรุณาเลือกรูปใหม่");
-  if (photo.length > 1000000) {
+  const photoSources = typeof window.hoPhotoDataUrls === "function"
+    ? window.hoPhotoDataUrls(record)
+    : (record.photo ? [String(record.photo)] : []);
+  const photo = photoSources.length === 0 ? "" : photoSources.length === 1 ? photoSources[0] : photoSources;
+  if ((record.photo || record.photoBase64 || record.images) && !photo) throw new Error("รูปอยู่ในรูปแบบที่ไม่รองรับ กรุณาเลือกรูปใหม่");
+  if (JSON.stringify(photo).length > 1000000) {
     throw new Error("รูปมีขนาดใหญ่เกิน 1 MB สำหรับการซิงก์ กรุณาเลือกรูปที่เล็กลง");
   }
   const key = String(record.id);
   if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("รหัสหลักฐานไม่ถูกต้อง");
   if (!reserved && handoverSyncInFlight.has(key)) return null;
   if (!reserved) handoverSyncInFlight.add(key);
-  const data = Object.assign({}, record, { photo: photo,
+  const data = Object.assign({}, record, {
     firebaseUpdatedAt: Date.now(),
     firebaseUpdatedBy: auth.currentUser.uid
   });
+  if (photo) data.photo = photo;
+  else delete data.photo;
+  delete data.photoBase64;
+  delete data.images;
   try {
-    await set(ref(db, HANDOVERS_PATH + "/" + key), data);
+    await update(ref(db, HANDOVERS_PATH + "/" + key), data);
     return data;
   } finally {
     if (!reserved) handoverSyncInFlight.delete(key);
