@@ -283,8 +283,8 @@ body.auth-ok #authScreen{display:none}
     <label>รหัสอู่ / ห้องซิงค์
       <input type="text" id="cfgRoom" placeholder="GARAGE-18W" autocomplete="off">
     </label>
-    <label class="chk"><input type="checkbox" id="cfgRelay"> เปิด Cloud relay (ซิงก์ข้ามเครื่องผ่าน ntfy.sh)</label>
-    <p class="hint">ทั้งสองโมดูลใช้ค่าเดียวกัน · เครื่องอื่นต้องใช้ “รหัสอู่” เดียวกัน · ห้อง ntfy.sh เป็นห้องสาธารณะ ไม่ควรใส่ข้อมูลลับหรือข้อมูลลูกค้า</p>
+    <label class="chk"><input type="checkbox" id="cfgRelay" disabled> ซิงก์ข้ามเครื่องผ่าน Firebase Realtime Database</label>
+    <p class="hint">ซิงก์ข้อมูลผ่าน Firebase หลังเข้าสู่ระบบ และสำรองข้อมูลในเครื่องด้วย localStorage</p>
     <div class="mact"><button class="ghost" onclick="closeCfg()">ยกเลิก</button><button class="primary" onclick="saveCfg()">บันทึกและซิงก์</button></div>
   </div>
 </div>
@@ -2223,13 +2223,13 @@ body.auth-ok #authScreen{display:none}
                     </div>
                 </div>
                 <details class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
-                    <summary class="cursor-pointer font-semibold text-slate-700">ตั้งค่าการเชื่อมต่อ (รหัสอู่ / Cloud relay)</summary>
+                    <summary class="cursor-pointer font-semibold text-slate-700">ตั้งค่าการเชื่อมต่อ Firebase (รหัสอู่)</summary>
                     <div class="mt-3 flex flex-wrap items-end gap-3">
                         <label class="flex flex-col gap-1 font-semibold">รหัสอู่ / ห้องซิงค์
                             <input id="pgsRoomInput" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm" style="width:180px" autocomplete="off">
                         </label>
                         <label class="flex items-center gap-2 font-semibold bg-white border border-slate-300 rounded-xl px-3 py-2">
-                            <input type="checkbox" id="pgsRelayInput" class="accent-amber-500"> ใช้ Cloud relay (ntfy.sh) ข้ามเครื่อง
+                            <input type="checkbox" id="pgsRelayInput" class="accent-amber-500" disabled checked> ซิงก์ผ่าน Firebase Realtime Database
                         </label>
                         <button type="button" onclick="PGSParts.saveCfg()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold">บันทึก</button>
                     </div>
@@ -6411,120 +6411,45 @@ body.auth-ok #authScreen{display:none}
         }
 
         // =====================================================
-        // 7. PUBLIC AUTO-CLOUD RELAY (เชื่อมข้อมูลมือถือ ⇄ คอม อัตโนมัติด้วยรหัสอู่)
+        // 7. LOCAL + FIREBASE SYNC STATUS
+        // The authenticated shell mirrors localStorage through Firebase RTDB.
+        // These wrappers remain for older call sites; they never make network requests.
         // =====================================================
-        function getRelayTopicUrl() {
-            const cleanRoom = currentRoomCode.replace(/[^A-Z0-9_-]/gi, '').toUpperCase() || 'GARAGE18W';
-            return `https://ntfy.sh/smart_garage_18w_sync_${cleanRoom}`;
-        }
+        function getRelayTopicUrl() { return ''; }
 
         async function pushRoomStateToPublicRelay() {
-            lsSet(KEY_PENDING, true);
-            if (pushInFlight) {
-                pushQueued = true;
+            if (!navigator.onLine) {
+                lsSet(KEY_PENDING, true);
+                setSyncState('offline');
                 return false;
             }
-            pushInFlight = true;
-            let ok = false;
-            try {
-                if (!navigator.onLine) throw new Error('offline');
-                setSyncState('syncing');
-                const payload = {
-                    type: 'GARAGE_SYNC_V2',
-                    roomCode: currentRoomCode,
-                    updatedAt: Date.now(),
-                    deletedIds: deletedJobIds.slice(-100),
-                    historyNotifications: {
-                        unreadIds: [...unreadInspectionRecordIds],
-                        updatedAt: unreadInspectionUpdatedAt
-                    },
-                    records: inspectionHistory.slice(0, 45)
-                };
-                const res = await fetchWithTimeout(getRelayTopicUrl(), {
-                    method: 'POST',
-                    body: JSON.stringify(payload)
-                }, 15000);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                ok = true;
-                lsSet(KEY_PENDING, false);
-                retryDelay = 3000;
-                clearTimeout(retryTimer);
-                setSyncState('synced');
-            } catch (e) {
-                console.warn('Relay push warning:', e);
-                setSyncState(navigator.onLine ? 'pending' : 'offline');
-                scheduleRetry();
-            } finally {
-                pushInFlight = false;
-                if (pushQueued) {
-                    pushQueued = false;
-                    pushRoomStateToPublicRelay();
-                }
-            }
-            return ok;
+            const shell = window.parent;
+            const ready = !!(shell && typeof shell.isGarageFirebaseReady === 'function' && shell.isGarageFirebaseReady());
+            lsSet(KEY_PENDING, !ready);
+            setSyncState(ready ? 'synced' : 'pending');
+            return ready;
         }
 
         async function pullRoomStateFromPublicRelay(showSuccessToast = false) {
             const icon = document.getElementById('quickSyncIcon');
+            if (icon) icon.classList.add('fa-spin');
             try {
-                if (icon) icon.classList.add('fa-spin');
-
-                // มีข้อมูลค้างส่ง → ส่งขึ้นไปก่อน แล้วค่อยดึง
-                if (lsGet(KEY_PENDING, false) && navigator.onLine && !pushInFlight) {
-                    await pushRoomStateToPublicRelay();
-                }
-                if (!navigator.onLine) throw new Error('offline');
-
-                const topicUrl = `${getRelayTopicUrl()}/json?poll=1&since=48h`;
-                const res = await fetchWithTimeout(topicUrl, {}, 12000);
-                if (!res.ok) throw new Error('Relay response not ok');
-
-                const text = await res.text();
-                const lines = text.trim().split('\n').filter(Boolean);
-                let latestPayload = null;
-                let tries = 0;
-
-                for (let i = lines.length - 1; i >= 0 && tries < 4; i--) {
-                    let evt = null;
-                    try { evt = JSON.parse(lines[i]); } catch (e) { continue; }
-                    if (!evt || evt.event !== 'message') continue;
-                    tries++;
-                    let parsedMsg = null;
-                    try { parsedMsg = JSON.parse(evt.message); } catch (e) {}
-                    // ข้อความขนาดใหญ่ ntfy จะเก็บเป็นไฟล์แนบ
-                    if ((!parsedMsg || parsedMsg.type !== 'GARAGE_SYNC_V2') && evt.attachment && evt.attachment.url) {
-                        try {
-                            const r2 = await fetchWithTimeout(evt.attachment.url, {}, 12000);
-                            parsedMsg = JSON.parse(await r2.text());
-                        } catch (e) { parsedMsg = null; }
-                    }
-                    if (parsedMsg && parsedMsg.type === 'GARAGE_SYNC_V2' && Array.isArray(parsedMsg.records)) {
-                        latestPayload = parsedMsg;
-                        break;
-                    }
-                }
-
-                if (latestPayload) {
-                    mergeRemotePayload(latestPayload);
-                } else if (inspectionHistory.length > 0 && !pushInFlight) {
-                    pushRoomStateToPublicRelay();
-                }
-
-                setSyncState(lsGet(KEY_PENDING, false) ? 'pending' : 'synced');
+                const shell = window.parent;
+                const ready = navigator.onLine && !!(shell && typeof shell.isGarageFirebaseReady === 'function' && shell.isGarageFirebaseReady());
+                lsSet(KEY_PENDING, !ready);
+                setSyncState(!navigator.onLine ? 'offline' : (ready ? 'synced' : 'pending'));
                 const timeEl = document.getElementById('lastSyncTimeText');
                 if (timeEl) {
-                    const nowTime = new Date().toTimeString().slice(0, 8);
-                    timeEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>ซิงค์ข้อมูลล่าสุดเมื่อ ${nowTime} น.`;
+                    timeEl.textContent = ready
+                        ? 'ข้อมูลซิงก์ผ่าน Firebase Realtime Database'
+                        : 'บันทึกในเครื่องแล้ว — เข้าสู่ระบบเพื่อซิงก์ Firebase';
                 }
                 if (showSuccessToast) {
-                    showToast(`ซิงค์ข้อมูลรหัสอู่ "${currentRoomCode}" สำเร็จ (${inspectionHistory.length} ใบงาน)`);
+                    showToast(ready
+                        ? `Firebase Realtime Database พร้อมซิงก์ (${inspectionHistory.length} ใบงาน)`
+                        : 'ข้อมูลถูกเก็บในเครื่องแล้ว — กรุณาเข้าสู่ระบบเพื่อซิงก์ข้ามเครื่อง', !ready);
                 }
-            } catch (e) {
-                const pending = lsGet(KEY_PENDING, false);
-                setSyncState(!navigator.onLine ? 'offline' : (pending ? 'pending' : 'error'));
-                if (showSuccessToast) {
-                    showToast('เชื่อมต่อ Cloud ไม่ได้ในขณะนี้ — ข้อมูลทั้งหมดถูกเก็บในเครื่องแล้ว และจะซิงค์อัตโนมัติเมื่อสัญญาณกลับมา', true);
-                }
+                return ready;
             } finally {
                 if (icon) icon.classList.remove('fa-spin');
             }
@@ -6661,7 +6586,11 @@ body.auth-ok #authScreen{display:none}
         window.addEventListener('storage', event => {
             if (event.key === KEY_HISTORY) {
                 const storedHistory = lsGet(KEY_HISTORY, null);
-                if (Array.isArray(storedHistory)) inspectionHistory = storedHistory;
+                if (Array.isArray(storedHistory)) {
+                    inspectionHistory = storedHistory;
+                    renderHistoryList();
+                    renderDailySummaryView();
+                }
                 updateInspectionHistoryBadge();
                 return;
             }
@@ -9960,7 +9889,7 @@ body.auth-ok #authScreen{display:none}
                 if (token !== hoPhotoPickToken) { URL.revokeObjectURL(url); return; }
                 try {
                     if (!im.naturalWidth || !im.naturalHeight) throw new Error('ขนาดรูปไม่ถูกต้อง');
-                    const scale = Math.min(1, 480 / im.naturalWidth, 480 / im.naturalHeight);
+                    const scale = Math.min(1, 600 / im.naturalWidth, 600 / im.naturalHeight);
                     const w = Math.max(1, Math.round(im.naturalWidth * scale));
                     const h = Math.max(1, Math.round(im.naturalHeight * scale));
                     const c = document.createElement('canvas');
@@ -9968,7 +9897,7 @@ body.auth-ok #authScreen{display:none}
                     const ctx = c.getContext('2d');
                     if (!ctx) throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
                     ctx.drawImage(im, 0, 0, w, h);
-                    const dataUrl = c.toDataURL('image/jpeg', 0.5);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.6);
                     if (dataUrl.length > 1000000) throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกินไป');
                     hoPhoto = dataUrl;
                     URL.revokeObjectURL(url);
@@ -9976,7 +9905,7 @@ body.auth-ok #authScreen{display:none}
                     hoPhotoRender();
                     hoPhotoSetStatus('แนบรูปแล้ว (พร้อมซิงก์) · JPEG ' + w + '×' + h + ' · ประมาณ ' + Math.ceil(dataUrl.length * 0.75 / 1024) + ' KB');
                     console.log('[handover-photo] compressed', {
-                        width: w, height: h, quality: 0.5, originalBytes: f.size,
+                        width: w, height: h, quality: 0.6, originalBytes: f.size,
                         estimatedBytes: Math.ceil(dataUrl.length * 0.75), dataUrlChars: dataUrl.length
                     });
                     showToast('เพิ่มรูปถ่ายหลักฐานแล้ว (ย่อเป็น JPEG พร้อมซิงก์ข้ามเครื่อง)');
@@ -11155,11 +11084,8 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
                 pullRoomStateFromPublicRelay(false);
             });
 
-            // Initial pull from Auto-Cloud Relay + background polling every 20 seconds (ntfy free rate limit)
+            // Firebase RTDB sync is managed by the authenticated shell.
             pullRoomStateFromPublicRelay(false);
-            setInterval(() => {
-                pullRoomStateFromPublicRelay(false);
-            }, 20000);
         });
     <\/script>
 
@@ -11260,6 +11186,7 @@ function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch
 function norm(o){o=(o&&typeof o==='object')?o:{};o.v=1;o.requests=o.requests||{};o.notices=o.notices||{};return o}
 function loadBus(){return norm(rd(BUS_KEY,{}))}
 let cfg=Object.assign({},DEF,rd(CFG_KEY,{}));
+cfg.relay=true;
 if(rd(CFG_KEY,null)===null){
   try{const gs=rd('garage18w_settings_v2',{});if(gs&&gs.room)cfg.room=gs.room;else if(typeof currentRoomCode==='string'&&currentRoomCode)cfg.room=currentRoomCode}catch(e){}
 }
@@ -11277,7 +11204,7 @@ let signNotifications=[];
 const knownNotices=new Set(Object.keys(state.notices));
 
 function roomClean(){return String(cfg.room||'GARAGE18W').replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()||'GARAGE18W'}
-function topic(){return 'https://ntfy.sh/smart_garage_18w_parts_'+roomClean()}
+function topic(){return ''}
 function vis(o){return Object.values(o||{}).filter(x=>x&&(!x.room||x.room===cfg.room))}
 function unreadCount(){return vis(state.notices).filter(n=>n.unreadGarage!==false).length+externalSignUnread}
 function toast(m,warn){try{if(typeof showToast==='function')showToast(m,!!warn);else alert(m)}catch(e){alert(m)}}
@@ -11345,52 +11272,23 @@ function isBusy(){
 }
 function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(renderAll,160)}
 
-function relaySend(kind,item){
-  if(!cfg.relay||!navigator.onLine)return;
-  try{
-    const relayItem=Object.assign({},item);
-    if(kind==='req'){delete relayItem.signatures;delete relayItem.signatureUpdatedAt}
-    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:relayItem})})
-      .then(r=>{relayOk=!!r.ok;if(r.ok)lastSync=Date.now()})
-      .catch(e=>{relayOk=false;relayErr=String(e&&e.message||e)});
-  }catch(e){relayOk=false}
-}
+function relaySend(){return}
 async function relayPoll(manual){
-  if(!cfg.relay||!navigator.onLine){
-    relayOk=false;
-    if(manual)toast('Cloud relay ปิดอยู่ หรือเครื่องออฟไลน์ — การซิงค์ในเบราว์เซอร์เดียวกันยังทำงานปกติ',true);
-    setBadges();return;
-  }
-  if(relayBusy||(!manual&&Date.now()<relayBackoffUntil))return;
-  relayBusy=true;
-  try{
-    const r=await fetch(topic()+'/json?poll=1&since='+relaySince,{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const txt=await r.text();let got=0;
-    txt.split('\n').filter(Boolean).forEach(line=>{
-      let ev=null;try{ev=JSON.parse(line)}catch(e){return}
-      if(!ev||ev.event!=='message')return;
-      if(ev.time)relaySince=Math.max(relaySince,ev.time);
-      let m=null;try{m=JSON.parse(ev.message)}catch(e){return}
-      if(!m||m.t!=='PGS18W'||m.gen!==4||!m.item)return;
-      if(m.room&&m.room!==cfg.room)return;
-      const box=m.kind==='notice'?'notices':'requests';
-      if(mergeFrom({[box]:{[m.item.id]:m.item}})){got++;persist()}
-    });
-    relayOk=true;relayErr='';lastSync=Date.now();relayBackoffUntil=0;
-    if(got)renderAll();
-  }catch(e){
-    relayOk=false;relayErr=String(e&&e.message||e);
-    if(!manual&&/429/.test(relayErr))relayBackoffUntil=Date.now()+45000;
-    if(manual)toast('เชื่อม Cloud ไม่ได้: '+(relayErr||'unknown'),true);
-  }finally{relayBusy=false}
-  setBadges();
+  cfg=Object.assign({},DEF,rd(CFG_KEY,cfg));
+  cfg.relay=true;
+  mergeFrom(loadBus());
+  const shell=window.parent;
+  relayOk=!!(navigator.onLine&&shell&&typeof shell.isGarageFirebaseReady==='function'&&shell.isGarageFirebaseReady());
+  relayErr=relayOk?'':'เข้าสู่ระบบเพื่อซิงก์ Firebase';
+  if(relayOk)lastSync=Date.now();
+  if(manual)toast(relayOk?'Firebase Realtime Database พร้อมซิงก์':'ข้อมูลอยู่ในเครื่องแล้ว — เข้าสู่ระบบเพื่อซิงก์ข้ามเครื่อง',!relayOk);
+  renderAll();
 }
 function makeRequest(payload){
   const now=Date.now();
   const r=Object.assign({id:nid('REQ'),type:'request',room:cfg.room,status:'pending',createdAt:now,updatedAt:now,from:'garage',lines:[]},payload);
   mutate(s=>{s.requests[r.id]=r});
-  relaySend('req',r);
+  persistRequestFirebase(r);
   return r;
 }
 function notifyStoreF5Return(payload){
@@ -11402,7 +11300,7 @@ function notifyStoreF5Return(payload){
 function updateItem(box,id,patch,kind){
   let out=null;
   mutate(s=>{const n=s[box][id];if(!n)return;Object.assign(n,patch,{updatedAt:Date.now()});out=n});
-  if(out)relaySend(kind,out);
+  if(out&&kind==='req')persistRequestFirebase(out);
   return out;
 }
 
@@ -11790,9 +11688,9 @@ function setBadges(){
   const roomEl=document.getElementById('pgsRoomChip');
   if(roomEl)roomEl.textContent='รหัสอู่: '+cfg.room;
   const connEl=document.getElementById('pgsConnChip');
-  const ok=relayOk&&cfg.relay&&navigator.onLine;
+  const ok=relayOk&&navigator.onLine;
   if(connEl){
-    connEl.textContent=!navigator.onLine?'ออฟไลน์':(cfg.relay?(relayOk?'Cloud พร้อม':'Cloud รอเชื่อม'):'ในเครื่องเดียวกัน');
+    connEl.textContent=!navigator.onLine?'ออฟไลน์':(relayOk?'Firebase พร้อม':'รอเข้าสู่ระบบ Firebase');
     connEl.className='px-2.5 py-1 rounded-full font-medium border '+(ok?'bg-emerald-50 text-emerald-700 border-emerald-200':'bg-amber-50 text-amber-700 border-amber-200');
   }
   const ri=document.getElementById('pgsRoomInput');
@@ -11801,9 +11699,9 @@ function setBadges(){
   if(rc)rc.checked=!!cfg.relay;
   const detail=document.getElementById('pgsConnDetail');
   if(detail){
-    detail.innerHTML='โหมด: '+(cfg.relay?'Cloud relay (ntfy.sh) — ใช้ข้ามเครื่องได้':'ในเบราว์เซอร์/เครื่องเดียวกัน')+(lastSync?' · ซิงค์ล่าสุด '+new Date(lastSync).toTimeString().slice(0,8)+' น.':'')
-      +(cfg.relay&&relayErr?' · <span class="text-rose-600">'+esc(relayErr)+'</span>':'')
-      +'<br>ต้องใช้ "รหัสอู่" เดียวกับฝั่งสโตร์ · ห้อง ntfy.sh เป็นแบบสาธารณะ ไม่ควรใส่ข้อมูลลับ';
+    detail.innerHTML='โหมด: Firebase Realtime Database + localStorage'+(lastSync?' · เชื่อมต่อ '+new Date(lastSync).toTimeString().slice(0,8)+' น.':'')
+      +(relayErr?' · <span class="text-rose-600">'+esc(relayErr)+'</span>':'')
+      +'<br>ซิงก์ข้ามเครื่องเมื่อเข้าสู่ระบบด้วย Firebase';
   }
 }
 function renderAll(){
@@ -11834,11 +11732,10 @@ function cancel(id){
 }
 function saveCfg(){
   const roomEl=document.getElementById('pgsRoomInput'),relayEl=document.getElementById('pgsRelayInput');
-  cfg={room:((roomEl&&roomEl.value)||'GARAGE-18W').trim()||'GARAGE-18W',relay:!!(relayEl&&relayEl.checked)};
+  cfg={room:((roomEl&&roomEl.value)||'GARAGE-18W').trim()||'GARAGE-18W',relay:true};
   wr(CFG_KEY,cfg);
-  relaySince=Math.floor(Date.now()/1000)-600;
   setBadges();relayPoll(false);
-  toast('บันทึกการเชื่อมต่อแล้ว · รหัสอู่ '+cfg.room);
+  toast('ตั้งค่าซิงก์ Firebase แล้ว · รหัสอู่ '+cfg.room);
 }
 function syncNow(){relayPoll(true);toast('กำลังซิงค์ข้อมูลกับสโตร์...')}
 function goParts(){try{switchMainTab('parts')}catch(e){}}
@@ -11949,7 +11846,6 @@ function notifyApproved(d){
    note:'อนุมัติใบ '+(d.no||d.id)+' · '+(((d.customer||{}).name)||'-')+' · '+nf(amt)+' ฿ · โดย '+by};
   b.notices[n.id]=n;b.updatedAt=now;
   localStorage.setItem(key,JSON.stringify(b));
-  if(cfg.relay!==false&&navigator.onLine){try{fetch('https://ntfy.sh/smart_garage_18w_parts_'+pRoomClean(cfg.room),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:'notice',item:n})}).catch(function(){})}catch(e){}}
   return n;
  }catch(e){return null}
 }
@@ -14003,9 +13899,9 @@ function pickImg(c){
   im.onload=()=>{
    try{
     if(!im.naturalWidth||!im.naturalHeight)throw new Error('ขนาดรูปไม่ถูกต้อง');
-    const scale=Math.min(1,480/im.naturalWidth,480/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*scale)),h=Math.max(1,Math.round(im.naturalHeight*scale)),cv=document.createElement('canvas');
+    const scale=Math.min(1,600/im.naturalWidth,600/im.naturalHeight),w=Math.max(1,Math.round(im.naturalWidth*scale)),h=Math.max(1,Math.round(im.naturalHeight*scale)),cv=document.createElement('canvas');
     cv.width=w;cv.height=h;const ctx=cv.getContext('2d');if(!ctx)throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
-    ctx.drawImage(im,0,0,w,h);const data=cv.toDataURL('image/jpeg',.5);
+    ctx.drawImage(im,0,0,w,h);const data=cv.toDataURL('image/jpeg',.6);
     if(data.length>1000000)throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกิน 1 MB');
     const thumbScale=Math.min(1,96/w,96/h),tw=Math.max(1,Math.round(w*thumbScale)),th=Math.max(1,Math.round(h*thumbScale)),tc=document.createElement('canvas');
     tc.width=tw;tc.height=th;const tctx=tc.getContext('2d');if(!tctx)throw new Error('เตรียมภาพตัวอย่างไม่ได้');
@@ -14017,12 +13913,12 @@ function pickImg(c){
     if(syncResult&&typeof syncResult.then==='function'){
      syncResult.then(ok=>{
       if(ok===false){
-       if(!navigator.onLine||!imgOnline())imgSetStatus(c,'แนบรูปแล้ว (รอออนไลน์/เปิด Cloud relay เพื่อซิงก์)',false);
-       else{const detail=String(imgLastStatus||imgPollErr||'Cloud relay ไม่ตอบรับ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Cloud ไม่สำเร็จ: '+detail,true)}
-      }
-     }).catch(error=>{const detail=String(error&&error.message||error||'ไม่ทราบสาเหตุ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Cloud ไม่สำเร็จ: '+detail,true)});
+       if(!navigator.onLine)imgSetStatus(c,'แนบรูปแล้ว (รอออนไลน์เพื่อซิงก์ Firebase)',false);
+       else{const detail=String(imgLastStatus||imgPollErr||'Firebase Realtime Database ไม่ตอบรับ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ: '+detail,true)}
+      }else if(imgLastStatus){imgSetStatus(c,'แนบรูปแล้ว แต่ '+imgLastStatus,true);uiToast('แนบรูปแล้ว แต่ '+imgLastStatus,true)}
+     }).catch(error=>{const detail=String(error&&error.message||error||'ไม่ทราบสาเหตุ');imgSetStatus(c,'แนบรูปแล้ว แต่ซิงก์ไม่สำเร็จ: '+detail,true);uiToast('แนบรูปแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ: '+detail,true)});
     }else if(!window.PGSImgSync){imgSetStatus(c,'แนบรูปแล้ว (ซิงก์จะเริ่มเมื่อระบบพร้อม)',false)}
-    console.log('[store-image] compressed',{sku:c,width:w,height:h,quality:.5,originalBytes:file.size,estimatedBytes:Math.ceil(data.length*.75)});
+    console.log('[store-image] compressed',{sku:c,width:w,height:h,quality:.6,originalBytes:file.size,estimatedBytes:Math.ceil(data.length*.75)});
    }catch(error){imgSetStatus(c,'เตรียมรูปไม่สำเร็จ: '+error.message,true);uiToast('เตรียมรูปไม่สำเร็จ: '+error.message,true)}
    finally{URL.revokeObjectURL(url)}
   };
@@ -14055,6 +13951,7 @@ function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch
 function norm(o){o=(o&&typeof o==='object')?o:{};o.v=1;o.requests=o.requests||{};o.notices=o.notices||{};return o}
 function loadBus(){return norm(rd(BUS_KEY,{}))}
 let cfg=Object.assign({},DEF,rd(CFG_KEY,{}));
+cfg.relay=true;
 let state=loadBus();
 let bc=null;try{bc=new BroadcastChannel('pgs_parts_bridge')}catch(e){}
 let lastRaw='',relayOk=false,relayErr='',lastSync=0,relaySince=Math.floor(Date.now()/1000)-600,renderTimer=null,relayBusy=false,relayBackoffUntil=0;
@@ -14062,7 +13959,7 @@ const inst=Math.random().toString(36).slice(2);
 try{lastRaw=localStorage.getItem(BUS_KEY)||''}catch(e){}
 
 function roomClean(){return String(cfg.room||'GARAGE18W').replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()||'GARAGE18W'}
-function topic(){return 'https://ntfy.sh/smart_garage_18w_parts_'+roomClean()}
+function topic(){return ''}
 function vis(o){return Object.values(o||{}).filter(x=>x&&(!x.room||x.room===cfg.room))}
 function pendingCount(){return vis(state.requests).filter(r=>r.status==='pending').length}
 function badgeText(){const n=pendingCount();return n?' ('+n+')':''}
@@ -14121,45 +14018,15 @@ function isBusy(){
 }
 function scheduleRender(){clearTimeout(renderTimer);renderTimer=setTimeout(render,150)}
 
-function relaySend(kind,item){
-  if(!cfg.relay||!navigator.onLine)return;
-  try{
-    const relayItem=Object.assign({},item);
-    if(kind==='req'){delete relayItem.signatures;delete relayItem.signatureUpdatedAt}
-    fetch(topic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:'PGS18W',v:1,gen:4,room:cfg.room,kind:kind,item:relayItem})})
-      .then(r=>{relayOk=!!r.ok;if(r.ok)lastSync=Date.now()})
-      .catch(e=>{relayOk=false;relayErr=String(e&&e.message||e)});
-  }catch(e){relayOk=false}
-}
+function relaySend(){return}
 async function relayPoll(manual){
-  if(!cfg.relay||!navigator.onLine){
-    relayOk=false;
-    if(manual)alert('Cloud relay ปิดอยู่ หรือเครื่องออฟไลน์ — การซิงค์ในเบราว์เซอร์/เครื่องเดียวกันยังทำงานปกติ');
-    scheduleRender();return;
-  }
-  if(relayBusy||(!manual&&Date.now()<relayBackoffUntil))return;
-  relayBusy=true;
-  try{
-    const r=await fetch(topic()+'/json?poll=1&since='+relaySince,{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const txt=await r.text();let got=0;
-    txt.split('\n').filter(Boolean).forEach(line=>{
-      let ev=null;try{ev=JSON.parse(line)}catch(e){return}
-      if(!ev||ev.event!=='message')return;
-      if(ev.time)relaySince=Math.max(relaySince,ev.time);
-      let m=null;try{m=JSON.parse(ev.message)}catch(e){return}
-      if(!m||m.t!=='PGS18W'||m.gen!==4||!m.item)return;
-      if(m.room&&m.room!==cfg.room)return;
-      const box=m.kind==='notice'?'notices':'requests';
-      if(mergeFrom({[box]:{[m.item.id]:m.item}})){got++;persist()}
-    });
-    relayOk=true;relayErr='';lastSync=Date.now();relayBackoffUntil=0;
-    if(got)scheduleRender();
-  }catch(e){
-    relayOk=false;relayErr=String(e&&e.message||e);
-    if(!manual&&/429/.test(relayErr))relayBackoffUntil=Date.now()+45000;
-    if(manual)alert('เชื่อม Cloud ไม่ได้: '+(relayErr||'unknown'));
-  }finally{relayBusy=false}
+  cfg=Object.assign({},DEF,rd(CFG_KEY,cfg));
+  mergeFrom(loadBus());
+  const shell=window.parent;
+  relayOk=!!(navigator.onLine&&shell&&typeof shell.isGarageFirebaseReady==='function'&&shell.isGarageFirebaseReady());
+  relayErr=relayOk?'':'เข้าสู่ระบบเพื่อซิงก์ Firebase';
+  if(relayOk)lastSync=Date.now();
+  if(manual)alert(relayOk?'Firebase Realtime Database พร้อมซิงก์':'ข้อมูลอยู่ในเครื่องแล้ว — เข้าสู่ระบบเพื่อซิงก์ข้ามเครื่อง');
   scheduleRender();
 }
 
@@ -14167,13 +14034,12 @@ function makeNotice(payload){
   const now=Date.now();
   const n=Object.assign({id:nid('NT'),type:'notice',room:cfg.room,createdAt:now,updatedAt:now,from:'store',unreadGarage:true,kind:'incoming',lines:[],note:'',eta:''},payload);
   mutate(s=>{s.notices[n.id]=n});
-  relaySend('notice',n);
   return n;
 }
 function updateRequest(id,patch){
   let out=null;
   mutate(s=>{const r=s.requests[id];if(!r)return;Object.assign(r,patch,{updatedAt:Date.now()});out=r});
-  if(out)relaySend('req',out);
+  if(out)persistRequestFirebase(out);
   return out;
 }
 function persistRequestFirebase(request){
@@ -14297,14 +14163,14 @@ function storeView(){
   const nm=Object.fromEntries(S.items.map(i=>[i.c,i]));
   const conn=!navigator.onLine
     ? '<span style="color:#a00">🔴 ออฟไลน์ — ใช้ข้อมูลในเครื่อง</span>'
-    : (cfg.relay?(relayOk?'<span style="color:#1b7f3b">🟢 Cloud relay พร้อม</span>':'<span style="color:#a06a00">🟡 Cloud relay รอเชื่อม'+(relayErr?' ('+h(relayErr)+')':'')+'</span>'):'<span style="color:#1b7f3b">🟢 โหมดในเครื่องเดียวกัน</span>')
+    : (relayOk?'<span style="color:#1b7f3b">🟢 Firebase Realtime Database พร้อม</span>':'<span style="color:#a06a00">🟡 รอเข้าสู่ระบบ Firebase</span>')
     +(lastSync?' <small>· ซิงค์ล่าสุด '+new Date(lastSync).toTimeString().slice(0,8)+' น.</small>':'');
   const cfgCard='<div class="card"><h3>🔗 เชื่อมต่อกับอู่ — ใบเบิก & แจ้งของถึง</h3>'
     +'<div class="f"><label>รหัสอู่ / ห้องซิงค์<input id="pgsRoom" value="'+h(cfg.room)+'" style="width:180px"></label>'
-    +'<label>Cloud relay<select id="pgsRelay"><option value="1"'+(cfg.relay?' selected':'')+'>เปิด — ซิงค์ข้ามเครื่อง (ntfy.sh)</option><option value="0"'+(!cfg.relay?' selected':'')+'>ปิด — ใช้เบราว์เซอร์เดียวกัน</option></select></label>'
+    +'<label>การซิงก์<select id="pgsRelay" disabled><option>Firebase Realtime Database + localStorage</option></select></label>'
     +'<button class="b" onclick="PGSParts.saveCfg()">บันทึกการเชื่อมต่อ</button> <button class="b g" onclick="PGSParts.syncNow()">ซิงค์เดี๋ยวนี้</button></div>'
     +'<div style="font-size:13px;margin-top:6px">'+conn+'</div>'
-    +'<small>เปิดไฟล์สโตร์และไฟล์อู่ในเบราว์เซอร์เดียวกัน = ซิงค์ทันที · คนละเครื่องให้เปิด Cloud relay และใช้ "รหัสอู่" เดียวกัน (ห้อง ntfy.sh เป็นแบบสาธารณะ ไม่ควรใส่ข้อมูลลับ)</small></div>';
+    +'<small>ข้อมูลจะถูกเก็บใน localStorage และซิงก์ผ่าน Firebase Realtime Database หลังเข้าสู่ระบบ</small></div>';
   const pendCard='<div class="card"><h3>🧾 ใบเบิกจากอู่ <small>(รอตรวจสอบ '+pend.length+' ใบ · ทั้งหมด '+reqs.length+' ใบ)</small></h3>'
     +(pend.length?pend.map(r=>reqCard(r,true)).join(''):'<p>ยังไม่มีใบเบิกใหม่จากอู่ ✔</p>')
     +'</div>';
@@ -14418,229 +14284,132 @@ function notifyPO(poId){
 }
 function saveCfg(){
   const roomEl=document.getElementById('pgsRoom'),relayEl=document.getElementById('pgsRelay');
-  cfg={room:((roomEl&&roomEl.value)||'GARAGE-18W').trim()||'GARAGE-18W',relay:relayEl?relayEl.value!=='0':true};
+  cfg={room:((roomEl&&roomEl.value)||'GARAGE-18W').trim()||'GARAGE-18W',relay:true};
   wr(CFG_KEY,cfg);
-  relaySince=Math.floor(Date.now()/1000)-600;
   scheduleRender();
   relayPoll(false);
 }
 function syncNow(){relayPoll(true)}
 function goRq(){T='rq';draw();updateFloat()}
 
-/* ================= IMAGE SYNC — สโตร์ ⇄ สโตร์ ข้ามเครื่อง (ntfy) ================= */
-const IMG_HKEY='pgs_img_hash_v1',IMG_DKEY='pgs_img_del_v1',IMG_ASKKEY='pgs_img_ask_v1';
-let imgHashes={},imgDels={},imgSince=Math.floor(Date.now()/1000)-43200,imgBusy=false,
-    imgAskAt=0,imgManifestAt=0,imgLastAt=0,imgNeedT={},imgPutQ=Promise.resolve(),
-    imgLastPut=0,imgSeedStarted=false,imgBackoff=0,imgRetryTimer=null,imgLastStatus=0,imgPollErr='';
+/* ================= IMAGE SYNC — Firebase Realtime Database + localStorage ================= */
+const IMG_HKEY='pgs_img_hash_v1',IMG_LOCAL_PREFIX='pgs_store_image_v1:';
+let imgHashes={},imgLastAt=0,imgLastStatus='',imgPollErr='',imgFirebaseUnsubscribe=null,imgConnectTimer=null;
 try{imgHashes=JSON.parse(localStorage.getItem(IMG_HKEY)||'{}')||{}}catch(e){imgHashes={}}
-try{imgDels=JSON.parse(localStorage.getItem(IMG_DKEY)||'{}')||{}}catch(e){imgDels={}}
-try{imgAskAt=+localStorage.getItem(IMG_ASKKEY)||0}catch(e){}
 function imgSaveH(){try{localStorage.setItem(IMG_HKEY,JSON.stringify(imgHashes))}catch(e){}}
-function imgSaveD(){try{localStorage.setItem(IMG_DKEY,JSON.stringify(imgDels))}catch(e){}}
-function imgTopic(){return 'https://ntfy.sh/smart_garage_18w_img_'+roomClean()}
+function imgLocalKey(sku){return IMG_LOCAL_PREFIX+encodeURIComponent(String(sku))}
+function imgSaveLocal(sku,data){
+  try{localStorage.setItem(imgLocalKey(sku),data);return true}
+  catch(error){console.warn('Store image localStorage write failed',error);imgLastStatus='localStorage เต็ม — รูปยังอยู่ใน IndexedDB และกำลังซิงก์ Firebase';return false}
+}
+function imgLoadLocal(){
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(!key||key.indexOf(IMG_LOCAL_PREFIX)!==0)continue;
+    try{
+      const sku=decodeURIComponent(key.slice(IMG_LOCAL_PREFIX.length)),data=imgPhotoDataUrl(localStorage.getItem(key));
+      if(sku&&data){IMG[sku]=data;idbPut(sku,data)}
+    }catch(error){console.warn('Store image localStorage read failed',error)}
+  }
+}
 function imgHash(v){v=String(imgPhotoDataUrl(v)||v||'');let x=2166136261>>>0;for(let i=0;i<v.length;i++){x^=v.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return x.toString(36)}
-function imgSkus(){return Object.keys(IMG).filter(k=>k.charAt(0)!=='t'&&imgPhotoDataUrl(IMG[k]))}
-function imgOnline(){return !!(cfg.relay&&navigator.onLine)}
-function imgPost(o){if(!imgOnline())return Promise.resolve(false);return fetch(imgTopic(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(r=>r.ok).catch(()=>false)}
-function imgSleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function imgSkus(){const codes=new Set((S.items||[]).map(item=>String(item.c||'')));return Object.keys(IMG).filter(k=>codes.has(k)&&imgPhotoDataUrl(IMG[k]))}
+function imgOnline(){return !!(navigator.onLine&&window.parent&&typeof window.parent.isGarageFirebaseReady==='function'&&window.parent.isGarageFirebaseReady())}
 function imgRefresh(){
-  try{
-    if($('md')&&$('md').style.display==='block'&&window.__hSku)hist(window.__hSku);
-    else if(!isBusy())draw();
-  }catch(e){}
+  try{if($('md')&&$('md').style.display==='block'&&window.__hSku)hist(window.__hSku);else if(!isBusy())draw()}catch(e){}
   imgLastAt=Date.now();
 }
-function imgBlobToData(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
 function imgMakeThumb(d){return new Promise(res=>{const src=imgPhotoDataUrl(d);if(!src)return res(null);const im=new Image();im.onload=()=>{try{const k=Math.min(1,96/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k)||1;c.height=Math.round(im.height*k)||1;const ctx=c.getContext('2d');if(!ctx)return res(null);ctx.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.5))}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src})}
-function imgApply(sku,d,h){
-  const data=imgPhotoDataUrl(d);if(!data)return false;
-  IMG[sku]=data;idbPut(sku,data);
-  imgMakeThumb(data).then(t=>{if(t){IMG['t'+sku]=t;idbPut('t'+sku,t)}});
-  imgHashes[sku]={h:h,at:Date.now()};imgSaveH();
-  if(imgDels[sku]){delete imgDels[sku];imgSaveD()}
+function imgApply(sku,data,hash,updatedAt){
+  const normalized=imgPhotoDataUrl(data);if(!normalized)return false;
+  IMG[sku]=normalized;imgSaveLocal(sku,normalized);idbPut(sku,normalized);
+  imgMakeThumb(normalized).then(t=>{if(t){IMG['t'+sku]=t;idbPut('t'+sku,t)}});
+  imgHashes[sku]={h:hash||imgHash(normalized),at:Number(updatedAt)||Date.now()};imgSaveH();
   imgRefresh();return true;
 }
 function imgRemoveLocal(sku){
   delete IMG[sku];delete IMG['t'+sku];idbPut(sku,null);idbPut('t'+sku,null);
+  try{localStorage.removeItem(imgLocalKey(sku))}catch(e){}
   delete imgHashes[sku];imgSaveH();imgRefresh();
 }
-function imgPublish(sku){
-  if(!imgPhotoDataUrl(IMG[sku])||imgDels[sku])return Promise.resolve(false);
-  imgPutQ=imgPutQ.catch(()=>{}).then(async()=>{
-    const wait=Math.max(0,imgLastPut+8000-Date.now());
-    if(wait){await imgSleep(wait)}
-    if(Date.now()<imgBackoff){await imgSleep(imgBackoff-Date.now())}
-    imgLastPut=Date.now();
-    if(!imgOnline()||!IMG[sku]||imgDels[sku])return false;
-    const dd=imgPhotoDataUrl(IMG[sku]);if(!dd)return false;const h=imgHash(dd);
-    try{
-      const b=await fetch(dd).then(r=>r.blob());
-      const meta={t:'PGSIMG',v:1,room:cfg.room,op:'set',sku:sku,hash:h,at:Date.now(),from:inst};
-      const r=await fetch(imgTopic(),{method:'PUT',headers:{'Filename':('pgs_'+String(sku).replace(/[^0-9A-Za-z_-]/g,'_')+'.jpg'),'Content-Type':'image/jpeg','X-Message':JSON.stringify(meta).replace(/[\u0080-\uffff]/g,function(ch){return '\\u'+('0000'+ch.charCodeAt(0).toString(16)).slice(-4)})},body:b});
-      imgLastStatus=r.status;
-      if(r.status===429){imgBackoff=Date.now()+25000;imgQueueRetry(26000);return false}
-      if(!r.ok){imgQueueRetry(15000);return false}
-      imgHashes[sku]={h:h,at:meta.at};imgSaveH();imgLastAt=meta.at;
-      return true;
-    }catch(e){imgLastStatus='ERR '+((e&&e.message)||'network');imgBackoff=Date.now()+15000;imgQueueRetry(16000);return false}
-  });
-  return imgPutQ;
+async function imgPublish(sku){
+  const data=imgPhotoDataUrl(IMG[sku]);if(!data)return false;
+  const api=window.parent;
+  if(!api||typeof api.saveStoreItemImage!=='function'){imgLastStatus='Firebase ยังไม่พร้อมใช้งาน';return false}
+  const localSaved=imgSaveLocal(sku,data);
+  try{
+    await api.saveStoreItemImage(sku,data);
+    imgHashes[sku]={h:imgHash(data),at:Date.now()};imgSaveH();
+    imgLastStatus=localSaved?'':'localStorage เต็ม — รูปยังอยู่ใน IndexedDB และ Firebase';
+    imgLastAt=Date.now();return true;
+  }catch(error){imgLastStatus=String(error&&error.message||error||'บันทึก Firebase ไม่สำเร็จ');console.error('Store image Firebase sync failed',error);return false}
 }
-function imgSendDel(sku){
-  const at=Date.now();imgDels[sku]=at;imgSaveD();delete imgHashes[sku];imgSaveH();
-  imgPost({t:'PGSIMG',v:1,room:cfg.room,op:'del',sku:sku,at:at,from:inst});
+async function imgSendDel(sku){
+  try{localStorage.removeItem(imgLocalKey(sku))}catch(e){}
+  delete imgHashes[sku];imgSaveH();
+  const api=window.parent;
+  if(!api||typeof api.deleteStoreItemImage!=='function')return false;
+  try{await api.deleteStoreItemImage(sku);return true}
+  catch(error){imgLastStatus=String(error&&error.message||error||'ลบรูปจาก Firebase ไม่สำเร็จ');console.error('Store image Firebase delete failed',error);return false}
 }
-function imgAsk(){
-  const now=Date.now();if(now-imgAskAt<300000)return;imgAskAt=now;
-  try{localStorage.setItem(IMG_ASKKEY,String(now))}catch(e){}
-  imgPost({t:'PGSIMG',v:1,room:cfg.room,op:'ask',at:now,from:inst});
-}
-function imgSendManifest(){
-  const items=imgSkus().map(k=>[k,(imgHashes[k]&&imgHashes[k].h)||imgHash(IMG[k]),(imgHashes[k]&&imgHashes[k].at)||0]);
-  const dels={};Object.keys(imgDels).forEach(k=>{dels[k]=imgDels[k]});
-  const base={t:'PGSIMG',v:1,room:cfg.room,op:'manifest',at:Date.now(),from:inst,dels:dels};
-  if(!items.length){imgPost(base);return}
-  for(let i=0;i<items.length;i+=60)imgPost(Object.assign({},base,{items:items.slice(i,i+60)}));
-}
-function imgSendNeed(list){
-  if(!list.length)return;
-  const now=Date.now();list.forEach(x=>{imgNeedT[x[0]+':'+x[1]]=now});
-  for(let i=0;i<list.length;i+=12)imgPost({t:'PGSIMG',v:1,room:cfg.room,op:'need',at:now,from:inst,items:list.slice(i,i+12)});
-}
-function imgRequest(sku,h){
-  const k=sku+':'+h;if(imgNeedT[k]&&Date.now()-imgNeedT[k]<120000)return;
-  imgSendNeed([[sku,h]]);
-}
-function imgHandle(m,ev){
-  if(!m||m.t!=='PGSIMG'||m.v!==1)return;
-  if(m.room&&String(m.room).replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()!==roomClean())return;
-  if(m.op==='set'){
-    if(m.from===inst)return;
-    if(!m.sku||!m.hash)return;
-    const sat=+m.at||0;
-    if((imgDels[m.sku]||0)>=sat)return;
-    const cur=imgHashes[m.sku];
-    if(cur&&cur.h===m.hash){if(sat>cur.at){cur.at=sat;imgSaveH()}return}
-    if(cur&&cur.at>sat)return;
-    if(IMG[m.sku]&&imgHash(IMG[m.sku])===m.hash){imgHashes[m.sku]={h:m.hash,at:sat||Date.now()};imgSaveH();return}
-    const url=ev&&ev.attachment&&ev.attachment.url;
-    if(!url){imgRequest(m.sku,m.hash);return}
-    fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>imgBlobToData(b)).then(d=>{
-      if(imgHash(d)!==m.hash)throw 0;
-      if((imgDels[m.sku]||0)>=sat)return;
-      if(!imgApply(m.sku,d,m.hash))throw new Error('รูปที่รับมาไม่ถูกต้อง');
-      if((imgDels[m.sku]||0)<sat){delete imgDels[m.sku];imgSaveD()}
-    }).catch(()=>{imgRequest(m.sku,m.hash)});
-  }else if(m.op==='del'){
-    if(m.from===inst)return;
-    const at=+m.at||0;
-    if(at>(imgDels[m.sku]||0)){imgDels[m.sku]=at;imgSaveD();if(IMG[m.sku])imgRemoveLocal(m.sku)}
-  }else if(m.op==='ask'){
-    if(m.from===inst)return;
-    if(Date.now()-imgManifestAt<90000)return;
-    imgManifestAt=Date.now();
-    setTimeout(imgSendManifest,400+Math.floor(Math.random()*1200));
-  }else if(m.op==='manifest'){
-    if(m.from===inst)return;
-    Object.keys(m.dels||{}).forEach(k=>{const at=+m.dels[k]||0;if(at>(imgDels[k]||0)){imgDels[k]=at;imgSaveD();if(IMG[k])imgRemoveLocal(k)}});
-    const need=[];
-    (m.items||[]).forEach(x=>{
-      if(!Array.isArray(x))return;
-      const sku=String(x[0]),hh=String(x[1]),at=+x[2]||0;
-      if((imgDels[sku]||0)>=at)return;
-      const cur=imgHashes[sku];
-      if(cur&&cur.h===hh)return;
-      if(IMG[sku]&&imgHash(IMG[sku])===hh)return;
-      if(imgNeedT[sku+':'+hh]&&Date.now()-imgNeedT[sku+':'+hh]<120000)return;
-      need.push([sku,hh]);
+function imgHandle(event){
+  if(!event)return;
+  if(event.type==='snapshot'){
+    const records=event.records&&typeof event.records==='object'?event.records:{},remoteSkus=new Set();
+    Object.keys(records).forEach(key=>{
+      const record=records[key],sku=String(record&&record.sku||'');
+      if(!sku)return;remoteSkus.add(sku);
+      const local=imgHashes[sku],remoteAt=Number(record.updatedAt)||0;
+      if(record.deleted){if(!local||remoteAt>=Number(local.at))imgRemoveLocal(sku);else void imgPublish(sku);return}
+      if(!local||remoteAt>=Number(local.at))imgApply(sku,record.data,'',remoteAt);
+      else if(local.h!==imgHash(record.data))void imgPublish(sku);
     });
-    if(need.length)imgSendNeed(need);
-  }else if(m.op==='need'){
-    if(m.from===inst)return;
-    (m.items||[]).slice(0,20).forEach(x=>{
-      if(!Array.isArray(x))return;
-      const sku=String(x[0]),hh=String(x[1]);
-      if(!IMG[sku]||imgHash(IMG[sku])!==hh)return;
-      const key='s'+sku;if(imgNeedT[key]&&Date.now()-imgNeedT[key]<60000)return;
-      imgNeedT[key]=Date.now();imgPublish(sku);
-    });
+    imgSkus().filter(sku=>!remoteSkus.has(sku)).forEach(sku=>{void imgPublish(sku)});
+    return;
   }
+  const record=event.record||{},sku=String(record.sku||event.sku||'');
+  if(!sku)return;
+  const local=imgHashes[sku],remoteAt=Number(record.updatedAt)||0;
+  if(event.type==='remove'||record.deleted){if(!local||remoteAt>=Number(local.at))imgRemoveLocal(sku);else void imgPublish(sku);return}
+  if(!local||remoteAt>=Number(local.at))imgApply(sku,record.data,'',remoteAt);
+  else if(local.h!==imgHash(record.data))void imgPublish(sku);
 }
-function imgPoll(manual){
-  if(imgBusy||!imgOnline()){
-    if(manual&&!cfg.relay)alert('เปิด Cloud relay ก่อน (ตั้งค่าด้านบน)');
-    return Promise.resolve();
-  }
-  imgBusy=true;let pollOk=false;
-  return fetch(imgTopic()+'/json?poll=1&since='+imgSince,{cache:'no-store'})
-    .then(r=>{if(!r.ok){imgPollErr='HTTP '+r.status;throw 0}return r.text()})
-    .then(txt=>{pollOk=true;imgPollErr='';
-      let chain=Promise.resolve();
-      txt.split('\n').filter(Boolean).forEach(line=>{
-        let ev;try{ev=JSON.parse(line)}catch(e){return}
-        if(!ev||ev.event!=='message')return;
-        if(ev.time)imgSince=Math.max(imgSince,ev.time);
-        let m=null;try{m=JSON.parse(ev.message)}catch(e){}
-        if((!m||m.t!=='PGSIMG')&&ev.attachment&&ev.attachment.url){
-          chain=chain.then(()=>fetch(ev.attachment.url,{cache:'no-store'})
-            .then(r=>r.ok?r.text():'')
-            .then(t=>{try{const mm=JSON.parse(t);if(mm&&mm.t==='PGSIMG')imgHandle(mm,{})}catch(e){}})
-            .catch(()=>{}));
-        }else if(m)chain=chain.then(()=>imgHandle(m,ev));
-      });
-      return chain;
-    })
-    .catch(()=>{if(!imgPollErr)imgPollErr='เชื่อมต่อ ntfy.sh ไม่ได้'})
-    .then(()=>{imgBusy=false;if(pollOk){imgLastAt=Date.now();imgSince=Math.max(imgSince,Math.floor(Date.now()/1000)-900)}});
+function imgConnectFirebase(){
+  const api=window.parent;
+  if(imgFirebaseUnsubscribe||!api||typeof api.subscribeStoreItemImages!=='function')return;
+  if(typeof api.isGarageFirebaseReady==='function'&&!api.isGarageFirebaseReady())return;
+  try{
+    imgFirebaseUnsubscribe=api.subscribeStoreItemImages(imgHandle);
+    if(imgConnectTimer){clearInterval(imgConnectTimer);imgConnectTimer=null}
+    if(typeof api.getStoreItemImages==='function')api.getStoreItemImages().then(records=>imgHandle({type:'snapshot',records:records})).catch(error=>{imgPollErr=String(error&&error.message||error);console.error('Store image Firebase read failed',error)});
+  }catch(error){imgPollErr=String(error&&error.message||error);console.error('Store image Firebase listener failed',error)}
 }
-function imgComputeMissingHashes(){
-  imgSkus().forEach(k=>{if(!imgHashes[k]||!imgHashes[k].h){imgHashes[k]={h:imgHash(IMG[k]),at:0}}});
-  imgSaveH();
-}
-function imgSeed(){
-  if(imgSeedStarted||!imgOnline())return;imgSeedStarted=true;
-  imgComputeMissingHashes();
-  const todo=imgSkus().filter(k=>imgHashes[k]&&!imgHashes[k].at);
-  if(todo.length>40)return;
-  todo.reduce((p,k)=>p.then(()=>imgPublish(k)),Promise.resolve());
-}
+function imgComputeMissingHashes(){imgSkus().forEach(k=>{if(!imgHashes[k]||!imgHashes[k].h)imgHashes[k]={h:imgHash(IMG[k]),at:0}});imgSaveH()}
 function imgPending(){return imgSkus().filter(k=>!imgHashes[k]||!imgHashes[k].at)}
-function imgQueueRetry(ms){if(imgRetryTimer)return;imgRetryTimer=setTimeout(function(){imgRetryTimer=null;imgFlush()},Math.max(0,ms||0))}
-function imgFlush(){
-  if(!imgOnline())return imgQueueRetry(20000);
-  if(Date.now()<imgBackoff)return imgQueueRetry(imgBackoff-Date.now()+500);
-  const p=imgPending();
-  if(!p.length)return;
-  imgPublish(p[0]).then(ok=>{imgQueueRetry(ok?3000:(Date.now()<imgBackoff?imgBackoff-Date.now()+500:15000))});
+async function imgPushAll(){
+  const list=imgSkus();if(!list.length)return alert('ยังไม่มีรูปในเครื่องนี้');
+  if(!imgOnline())return alert('กรุณาเข้าสู่ระบบและเชื่อมต่ออินเทอร์เน็ตก่อนซิงก์รูป');
+  let failed=0;
+  for(const sku of list)if(!(await imgPublish(sku)))failed++;
+  alert(failed?'ส่งรูปสำเร็จบางส่วน — '+failed+' รูปซิงก์ไม่สำเร็จ: '+(imgLastStatus||'ตรวจสอบสิทธิ์ Firebase'):'ซิงก์รูป '+list.length+' รูปไปยัง Firebase แล้ว');
 }
-function imgPushAll(){
-  imgComputeMissingHashes();
-  const list=imgSkus();
-  if(!list.length)return alert('ยังไม่มีรูปในเครื่องนี้');
-  if(!imgOnline())return alert('ต้องเปิด Cloud relay และออนไลน์ก่อน');
-  if(list.length>15&&!confirm('ส่งรูปทั้งหมด '+list.length+' รูปขึ้น Cloud? อาจใช้เวลาและอินเทอร์เน็ตสักครู่'))return;
-  list.reduce((p,k)=>p.then(()=>imgPublish(k)),Promise.resolve()).then(()=>{imgSeedStarted=true;alert('ส่งรูปขึ้น Cloud ครบ '+list.length+' รูปแล้ว')});
+async function imgSyncNow(){
+  const api=window.parent;
+  if(!api||typeof api.getStoreItemImages!=='function')return alert('Firebase ยังไม่พร้อม กรุณาเข้าสู่ระบบก่อน');
+  try{const records=await api.getStoreItemImages();imgHandle({type:'snapshot',records:records});alert('โหลดรูปสินค้าจาก Firebase Realtime Database แล้ว')}
+  catch(error){imgPollErr=String(error&&error.message||error);console.error('Store image Firebase read failed',error);alert('ซิงก์รูปจาก Firebase ไม่สำเร็จ: '+imgPollErr)}
 }
-function imgSyncNow(){imgAsk();return imgPoll(true).then(()=>{alert('ซิงก์รูปแล้ว — รอเครื่องที่มีรูปตอบกลับภายใน 1–2 นาที')})}
 function imgSyncCard(){
   const n=imgSkus().length,pd=imgPending().length;
-  const on=!navigator.onLine?'<span style="color:#a00">🔴 ออฟไลน์</span>':(cfg.relay?'<span style="color:#1b7f3b">🟢 Cloud พร้อม</span>':'<span style="color:#a06a00">🟡 ปิด Cloud relay</span>');
+  const on=!navigator.onLine?'<span style="color:#a00">🔴 ออฟไลน์</span>':(imgOnline()?'<span style="color:#1b7f3b">🟢 Firebase พร้อม</span>':'<span style="color:#a06a00">🟡 รอเข้าสู่ระบบ Firebase</span>');
   return '<div class="card"><h3>🖼 รูปสินค้า — ซิงก์ข้ามเครื่อง</h3>'
-   +'<div style="font-size:13px">รูปในเครื่องนี้ <b>'+n+'</b> รูป · '+on+(pd?' · <span style="color:#a05a00">รอส่ง '+pd+' รูป</span>':'')+(imgLastAt?' · ซิงก์ล่าสุด '+stamp(imgLastAt):'')+(imgPollErr?' · <span style="color:#a00">รับไม่ได้: '+imgPollErr+'</span>':'')+(imgLastStatus&&imgLastStatus!==200&&imgLastStatus!==201?' · <span style="color:#a00">ส่งรูป: '+imgLastStatus+'</span>':'')+'</div>'
-   +'<div class="f" style="margin-top:8px"><button class="b" onclick="PGSImgSync.syncNow()">🔄 ซิงก์รูปเดี๋ยวนี้</button> <button class="b g" onclick="PGSImgSync.pushAll()">☁ ส่งรูปในเครื่องนี้ทั้งหมด</button></div>'
-   +'<small>รูปที่เพิ่ม/ลบจากเครื่องนี้จะขึ้น Cloud และเครื่องอื่นที่เปิดแอปอยู่จะได้ภายใน ~1 นาที (ใช้รหัสอู่ + Cloud relay เดียวกัน) · ไฟล์บน Cloud ฟรีอยู่ 3 ชั่วโมง แต่รูปที่รับแล้วจะถูกเก็บในเครื่องถาวร · ถ้าอีกเครื่องปิดไว้นาน ให้เปิดทั้งสองเครื่องแล้วกดปุ่มด้านบน</small></div>';
+   +'<div style="font-size:13px">รูปในเครื่องนี้ <b>'+n+'</b> รูป · '+on+(pd?' · <span style="color:#a05a00">รอส่ง '+pd+' รูป</span>':'')+(imgLastAt?' · ซิงก์ล่าสุด '+stamp(imgLastAt):'')+(imgPollErr?' · <span style="color:#a00">อ่านไม่ได้: '+h(imgPollErr)+'</span>':'')+(imgLastStatus?' · <span style="color:#a00">'+h(imgLastStatus)+'</span>':'')+'</div>'
+   +'<div class="f" style="margin-top:8px"><button class="b" onclick="PGSImgSync.syncNow()">🔄 โหลดรูปจาก Firebase</button> <button class="b g" onclick="PGSImgSync.pushAll()">☁ ส่งรูปในเครื่องนี้ทั้งหมด</button></div>'
+   +'<small>รูปถูกเก็บในเครื่องและซิงก์ผ่าน Firebase Realtime Database หลังเข้าสู่ระบบ</small></div>';
 }
-window.PGSImgSync={localSet:function(c){if(imgDels[c]){delete imgDels[c];imgSaveD()}imgComputeMissingHashes();const pending=imgPublish(c);imgQueueRetry(2500);return pending},localDel:imgSendDel,afterImport:function(){imgComputeMissingHashes();imgSeedStarted=false;imgSeed();imgQueueRetry(1500)},syncNow:imgSyncNow,pushAll:imgPushAll};
-window.addEventListener('pgs-img-ready',function(){
-  imgComputeMissingHashes();
-  setTimeout(function(){imgSeed();imgAsk();imgPoll(false)},1200);
-});
-setInterval(function(){if(!document.hidden)imgPoll(false)},45000);
-setInterval(function(){if(!document.hidden)imgFlush()},15000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden){imgAsk();imgPoll(false);imgFlush()}});
-window.addEventListener('online',function(){imgSeedStarted=false;imgSeed();imgAsk();imgPoll(false);imgFlush()});
-window.addEventListener('focus',function(){imgAsk();imgPoll(false)});
-
+window.PGSImgSync={localSet:function(c){return imgPublish(c)},localDel:function(c){return imgSendDel(c).then(ok=>{if(!ok)alert('ลบรูปในเครื่องแล้ว แต่ซิงก์การลบไป Firebase ไม่สำเร็จ: '+(imgLastStatus||'ตรวจสอบสิทธิ์'))})},afterImport:imgPushAll,syncNow:imgSyncNow,pushAll:imgPushAll};
+window.addEventListener('pgs-img-ready',function(){imgLoadLocal();imgComputeMissingHashes();draw();imgConnectFirebase();if(!imgFirebaseUnsubscribe)imgConnectTimer=setInterval(imgConnectFirebase,1500)});
+window.addEventListener('online',imgConnectFirebase);
 V.rq=storeView;
 window.pgsNotifyPO=notifyPO;
 function setSignNotificationCount(count){window.pgsSignUnread=Math.max(0,Number(count)||0);refreshSignNotificationUI()}
@@ -15302,17 +15071,16 @@ function syncAll(){
 function openCfg(){
   var cfg=Object.assign({},DEF,rd(CFG_KEY,{})||{});
   $('cfgRoom').value=cfg.room||'GARAGE-18W';
-  $('cfgRelay').checked=cfg.relay!==false;
+  $('cfgRelay').checked=true;
   $('modal').classList.add('on');
   setTimeout(function(){$('cfgRoom').focus()},60);
 }
 function closeCfg(){$('modal').classList.remove('on')}
 function saveCfg(){
   var room=($('cfgRoom').value||'').trim()||'GARAGE-18W';
-  var relay=!!$('cfgRelay').checked;
-  wr(CFG_KEY,{room:room,relay:relay});
+  wr(CFG_KEY,{room:room,relay:true});
   closeCfg();
-  toast('บันทึกแล้ว · รหัสอู่ '+room+(relay?' · เปิด Cloud relay':' · ปิด Cloud relay'));
+  toast('บันทึกแล้ว · รหัสอู่ '+room+' · ซิงก์ผ่าน Firebase Realtime Database');
   setTimeout(function(){
     ['garage','store'].forEach(function(k){
       try{
@@ -15622,7 +15390,7 @@ window.addEventListener('storage',function(){if(pane.classList.contains('on'))re
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { EmailAuthProvider, getAuth, getIdTokenResult, inMemoryPersistence, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getDatabase, onDisconnect, onValue, push, query, limitToLast, ref, remove, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getDatabase, get, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, onValue, push, query, limitToLast, ref, remove, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
@@ -15642,6 +15410,7 @@ const SIGN_NOTIFICATIONS_PATH = "garage18w/sign_notifications";
 const PARTS_REQUESTS_PATH = "garage18w/parts_requests";
 const PARTS_SIGN_NOTIFICATIONS_PATH = "garage18w/parts_sign_notifications";
 const HANDOVERS_PATH = "garage18w/handovers";
+const STORE_ITEM_IMAGES_PATH = "garage18w/store_item_images";
 const PARTS_BUS_KEY = "pgs_parts_bus_v1";
 const PARTS_CFG_KEY = "pgs_bridge_cfg_v1";
 const GARAGE_STORE_ZONES = {
@@ -15673,6 +15442,8 @@ let stopHandoverListener = null;
 const handoverSyncInFlight = new Set();
 let statusTimer = null;
 let stopGarageStoreListeners = [];
+let stopStoreItemImageListeners = [];
+const storeItemImageSubscribers = new Set();
 let onlineSessionRef = null;
 let onlineLastActiveTimer = null;
 let onlineExpiryTimer = null;
@@ -15695,6 +15466,7 @@ const partsSignNotificationIds = new Set();
 
 function isErpStorageKey(key) {
   return !!key && key.indexOf("pgs_presence_") !== 0 && key.indexOf("firebase:") !== 0 &&
+    key.indexOf("pgs_store_image_v1:") !== 0 &&
     key !== GARAGE_STORE_ZONES.f1.key && key !== GARAGE_STORE_ZONES.f5.key;
 }
 
@@ -15727,6 +15499,97 @@ function reportGarageStoreSyncError(error) {
   clearTimeout(statusTimer);
   statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
 }
+
+function reportStoreItemImageSyncError(error) {
+  console.error("Firebase store image sync failed", error);
+  const status = document.getElementById("authSyncStatus");
+  status.textContent = "ซิงก์รูปสินค้าไม่สำเร็จ";
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(function () { status.textContent = ""; }, 6000);
+}
+
+function storeItemImageKey(sku) {
+  return encodeURIComponent(String(sku || "").trim()).replace(/\./g, "%2E");
+}
+
+function storeItemImageEvent(type, snapshot) {
+  const value = snapshot && snapshot.val();
+  const key = snapshot && snapshot.key || "";
+  let sku = value && value.sku ? String(value.sku) : "";
+  if (!sku && key) {
+    try { sku = decodeURIComponent(key.replace(/%2E/g, ".")); } catch (error) { sku = key; }
+  }
+  const event = type === "remove"
+    ? { type: "remove", sku: sku }
+    : { type: "upsert", record: value };
+  storeItemImageSubscribers.forEach(function (callback) {
+    try { callback(event); } catch (error) { console.error("Store image listener callback failed", error); }
+  });
+}
+
+function stopStoreItemImageSync() {
+  stopStoreItemImageListeners.forEach(function (stop) { stop(); });
+  stopStoreItemImageListeners = [];
+}
+
+function startStoreItemImageSync() {
+  stopStoreItemImageSync();
+  if (!db || !auth || !auth.currentUser || !storeItemImageSubscribers.size) return;
+  const imagesRef = ref(db, STORE_ITEM_IMAGES_PATH);
+  stopStoreItemImageListeners = [
+    onChildAdded(imagesRef, snapshot => storeItemImageEvent("upsert", snapshot), reportStoreItemImageSyncError),
+    onChildChanged(imagesRef, snapshot => storeItemImageEvent("upsert", snapshot), reportStoreItemImageSyncError),
+    onChildRemoved(imagesRef, snapshot => storeItemImageEvent("remove", snapshot), reportStoreItemImageSyncError)
+  ];
+}
+
+window.isGarageFirebaseReady = function () {
+  return !!(db && auth && auth.currentUser && erpSyncReady);
+};
+window.getStoreItemImages = async function () {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนโหลดรูปสินค้า");
+  const snapshot = await get(ref(db, STORE_ITEM_IMAGES_PATH));
+  return snapshot.val() || {};
+};
+window.subscribeStoreItemImages = function (callback) {
+  if (typeof callback !== "function") throw new Error("ตัวรับข้อมูลรูปสินค้าไม่ถูกต้อง");
+  storeItemImageSubscribers.add(callback);
+  startStoreItemImageSync();
+  return function () {
+    storeItemImageSubscribers.delete(callback);
+    if (!storeItemImageSubscribers.size) stopStoreItemImageSync();
+  };
+};
+window.saveStoreItemImage = async function (sku, data) {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์รูปสินค้า");
+  const id = storeItemImageKey(sku);
+  if (!id) throw new Error("รหัสอะไหล่ไม่ถูกต้อง");
+  if (typeof data !== "string" || !/^data:image\/[a-z0-9.+-]+;base64,/i.test(data)) {
+    throw new Error("รูปสินค้าไม่ใช่ Data URL ที่รองรับ");
+  }
+  if (data.length > 1000000) throw new Error("รูปสินค้ามีขนาดเกิน 1 MB สำหรับ Firebase");
+  await set(ref(db, STORE_ITEM_IMAGES_PATH + "/" + id), {
+    sku: String(sku),
+    data: data,
+    deleted: false,
+    updatedAt: Date.now(),
+    updatedBy: auth.currentUser.uid
+  });
+  return true;
+};
+window.deleteStoreItemImage = async function (sku) {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนลบรูปสินค้า");
+  const id = storeItemImageKey(sku);
+  if (!id) throw new Error("รหัสอะไหล่ไม่ถูกต้อง");
+  await set(ref(db, STORE_ITEM_IMAGES_PATH + "/" + id), {
+    sku: String(sku),
+    data: "",
+    deleted: true,
+    updatedAt: Date.now(),
+    updatedBy: auth.currentUser.uid
+  });
+  return true;
+};
 
 function readGarageStoreLocal(zone) {
   const config = GARAGE_STORE_ZONES[zone];
@@ -16933,6 +16796,7 @@ try {
       startOnlineTracking(user);
       startErpSync();
       startGarageStoreSync();
+      startStoreItemImageSync();
       startHandoverSync();
       startSignNotificationSync();
       startPartsRequestSync();
@@ -16953,6 +16817,7 @@ try {
       stopOnlineTracking();
       stopErpSync();
       stopGarageStoreSync();
+      stopStoreItemImageSync();
       stopHandoverSync();
       stopSignNotificationSync();
       stopPartsRequestSync();
