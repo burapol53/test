@@ -951,7 +951,7 @@ body.auth-ok #authScreen{display:none}
                             <i class="fa-solid fa-laptop-medical text-sm md:text-base w-4 text-center shrink-0"></i>
                             <span class="md:hidden">ประวัติ</span>
                             <span class="hidden md:inline">ประวัติทั้งหมด <span class="text-[11px] opacity-85">(PC)</span></span>
-                            <span id="historyCountBadge" class="max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-red-100 text-red-700 text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
+                            <span id="historyCountBadge" class="hidden max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-red-100 text-red-700 text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
                         </button>
                         <button onclick="switchMainTab('parts')" id="tabBtnParts" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
                             <i class="fa-solid fa-boxes-packing text-sm md:text-base w-4 text-center shrink-0"></i>
@@ -2156,7 +2156,10 @@ body.auth-ok #authScreen{display:none}
                     </select>
                 </div>
 
-                <div class="flex items-center space-x-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="clearHistoryNotificationsButton" onclick="markAllInspectionRecordsRead()" class="hidden px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl text-xs sm:text-sm transition whitespace-nowrap">
+                        ล้างแจ้งเตือนใหม่
+                    </button>
                     <button onclick="openCloudSyncModal()" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold rounded-xl text-xs sm:text-sm transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-rotate"></i>
                         <span>ซิงค์ข้อมูลข้ามเครื่อง</span>
@@ -4585,6 +4588,7 @@ body.auth-ok #authScreen{display:none}
         const KEY_SETTINGS = 'garage18w_settings_v2';
         const KEY_PENDING = 'garage18w_pending_v2';
         const KEY_DELETED = 'garage18w_deleted_v2';
+        const KEY_HISTORY_UNREAD = 'garage18w_history_unread_v1';
 
         function lsGet(key, fallback) {
             try {
@@ -5180,6 +5184,18 @@ body.auth-ok #authScreen{display:none}
         // โหลดข้อมูลที่เก็บไว้ในเครื่อง (ถ้ามี) — ทำให้ข้อมูลไม่หายแม้ปิดแอป/เน็ตหลุด
         const storedHistory = lsGet(KEY_HISTORY, null);
         if (Array.isArray(storedHistory)) inspectionHistory = storedHistory;
+        const storedHistoryNotificationState = lsGet(KEY_HISTORY_UNREAD, null);
+        let unreadInspectionRecordIds = Array.isArray(storedHistoryNotificationState)
+            ? storedHistoryNotificationState
+            : (storedHistoryNotificationState && Array.isArray(storedHistoryNotificationState.unreadIds)
+                ? storedHistoryNotificationState.unreadIds
+                : []);
+        unreadInspectionRecordIds = [...new Set(unreadInspectionRecordIds.filter(Boolean).map(String))];
+        let unreadInspectionUpdatedAt = Number(storedHistoryNotificationState && storedHistoryNotificationState.updatedAt) || 0;
+        if (Array.isArray(storedHistoryNotificationState) && unreadInspectionRecordIds.length) {
+            unreadInspectionUpdatedAt = Date.now();
+            lsSet(KEY_HISTORY_UNREAD, { unreadIds: unreadInspectionRecordIds, updatedAt: unreadInspectionUpdatedAt });
+        }
         let deletedJobIds = lsGet(KEY_DELETED, []);
         if (!Array.isArray(deletedJobIds)) deletedJobIds = [];
         let editingJobId = null;
@@ -6330,6 +6346,7 @@ body.auth-ok #authScreen{display:none}
                     createdAt: now
                 };
                 inspectionHistory.unshift(record);
+                markInspectionRecordUnread(record.id);
             }
 
             // จำค่าที่กรอกไว้ใช้ครั้งต่อไป + ใช้ทำให้ชิปค้นหา/ดรอปดาวน์อัปเดตทันที
@@ -6416,6 +6433,10 @@ body.auth-ok #authScreen{display:none}
                     roomCode: currentRoomCode,
                     updatedAt: Date.now(),
                     deletedIds: deletedJobIds.slice(-100),
+                    historyNotifications: {
+                        unreadIds: [...unreadInspectionRecordIds],
+                        updatedAt: unreadInspectionUpdatedAt
+                    },
                     records: inspectionHistory.slice(0, 45)
                 };
                 const res = await fetchWithTimeout(getRelayTopicUrl(), {
@@ -6578,6 +6599,82 @@ body.auth-ok #authScreen{display:none}
             </div>`;
         }
 
+        function updateInspectionHistoryBadge() {
+            const existingIds = new Set(inspectionHistory.filter(record => record && record.id).map(record => String(record.id)));
+            const unreadCount = unreadInspectionRecordIds.filter(id => existingIds.has(id)).length;
+            const historyBadge = document.getElementById('historyCountBadge');
+            if (historyBadge) {
+                historyBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+                historyBadge.classList.toggle('hidden', unreadCount === 0);
+            }
+            const clearButton = document.getElementById('clearHistoryNotificationsButton');
+            if (clearButton) clearButton.classList.toggle('hidden', unreadCount === 0);
+            const inspectBadge = document.getElementById('inspectTabBadge');
+            if (inspectBadge) {
+                inspectBadge.textContent = '';
+                inspectBadge.classList.add('hidden');
+            }
+            return unreadCount;
+        }
+
+        function persistInspectionHistoryNotifications() {
+            unreadInspectionUpdatedAt = Date.now();
+            const saved = lsSet(KEY_HISTORY_UNREAD, {
+                unreadIds: [...unreadInspectionRecordIds],
+                updatedAt: unreadInspectionUpdatedAt
+            });
+            if (!saved) showToast('บันทึกสถานะแจ้งเตือนใหม่ในเครื่องไม่สำเร็จ', true);
+            return saved;
+        }
+
+        function markInspectionRecordUnread(jobId) {
+            const id = String(jobId || '');
+            if (!id) return;
+            if (!unreadInspectionRecordIds.includes(id)) {
+                unreadInspectionRecordIds.push(id);
+                persistInspectionHistoryNotifications();
+            }
+            updateInspectionHistoryBadge();
+        }
+
+        function markInspectionRecordRead(jobId) {
+            const id = String(jobId || '');
+            if (!id || !unreadInspectionRecordIds.includes(id)) return;
+            unreadInspectionRecordIds = unreadInspectionRecordIds.filter(unreadId => unreadId !== id);
+            persistInspectionHistoryNotifications();
+            updateInspectionHistoryBadge();
+            pushRoomStateToPublicRelay();
+        }
+
+        function markAllInspectionRecordsRead() {
+            if (!unreadInspectionRecordIds.length) {
+                updateInspectionHistoryBadge();
+                return;
+            }
+            unreadInspectionRecordIds = [];
+            persistInspectionHistoryNotifications();
+            updateInspectionHistoryBadge();
+            pushRoomStateToPublicRelay();
+        }
+
+        window.addEventListener('storage', event => {
+            if (event.key === KEY_HISTORY) {
+                const storedHistory = lsGet(KEY_HISTORY, null);
+                if (Array.isArray(storedHistory)) inspectionHistory = storedHistory;
+                updateInspectionHistoryBadge();
+                return;
+            }
+            if (event.key !== KEY_HISTORY_UNREAD) return;
+            const state = lsGet(KEY_HISTORY_UNREAD, null);
+            const ids = Array.isArray(state) ? state : state && state.unreadIds;
+            if (!Array.isArray(ids)) return;
+            const updatedAt = Number(state && state.updatedAt) || 0;
+            if (updatedAt < unreadInspectionUpdatedAt) return;
+            unreadInspectionRecordIds = [...new Set(ids.filter(Boolean).map(String))];
+            unreadInspectionUpdatedAt = updatedAt;
+            updateInspectionHistoryBadge();
+        });
+
         function renderHistoryList() {
             persistHistoryLocal();
             renderRepairDashboard();
@@ -6585,13 +6682,7 @@ body.auth-ok #authScreen{display:none}
             const searchVal = (document.getElementById('searchHistoryInput')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('filterJobStatus')?.value || 'all';
 
-            const activeJobCount = inspectionHistory.filter(r => r.jobStatus !== 'ซ่อมเสร็จสิ้น').length;
-            document.getElementById('historyCountBadge').textContent = activeJobCount;
-            const inspectBadge = document.getElementById('inspectTabBadge');
-            if (inspectBadge) {
-                inspectBadge.textContent = activeJobCount > 99 ? '99+' : String(activeJobCount);
-                inspectBadge.classList.toggle('hidden', activeJobCount === 0);
-            }
+            updateInspectionHistoryBadge();
             document.getElementById('statTotalRecords').textContent = inspectionHistory.length;
 
             let pendingCount = 0;
@@ -6805,6 +6896,7 @@ body.auth-ok #authScreen{display:none}
 
         async function deleteJobRecord(jobId) {
             inspectionHistory = inspectionHistory.filter(r => r.id !== jobId);
+            markInspectionRecordRead(jobId);
             if (!deletedJobIds.includes(jobId)) deletedJobIds.push(jobId);
             deletedJobIds = deletedJobIds.slice(-200);
             lsSet(KEY_DELETED, deletedJobIds);
@@ -6888,6 +6980,7 @@ body.auth-ok #authScreen{display:none}
         function openJobDetailModal(jobId) {
             const rec = inspectionHistory.find(r => r.id === jobId);
             if (!rec) return;
+            markInspectionRecordRead(jobId);
             activeViewJobId = jobId;
 
             const recordTireMode = getTireModeForTypes(rec.headVehicleType, rec.trailerVehicleType);
@@ -9187,6 +9280,12 @@ body.auth-ok #authScreen{display:none}
         function mergeRemotePayload(payload) {
             const remoteRecords = Array.isArray(payload.records) ? payload.records : [];
             const remoteDeleted = Array.isArray(payload.deletedIds) ? payload.deletedIds : [];
+            const remoteNotifications = payload.historyNotifications;
+            const remoteUnreadIds = remoteNotifications && Array.isArray(remoteNotifications.unreadIds)
+                ? [...new Set(remoteNotifications.unreadIds.filter(Boolean).map(String))]
+                : null;
+            const remoteNotificationsUpdatedAt = Number(remoteNotifications && remoteNotifications.updatedAt) || 0;
+            const localNotificationsNeedPush = unreadInspectionUpdatedAt > remoteNotificationsUpdatedAt;
 
             let delChanged = false;
             remoteDeleted.forEach(id => {
@@ -9211,6 +9310,15 @@ body.auth-ok #authScreen{display:none}
             const merged = Object.values(mapById).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             const changed = JSON.stringify(merged) !== JSON.stringify(inspectionHistory);
             inspectionHistory = merged;
+            if (remoteUnreadIds && remoteNotificationsUpdatedAt >= unreadInspectionUpdatedAt) {
+                unreadInspectionRecordIds = remoteUnreadIds;
+                unreadInspectionUpdatedAt = remoteNotificationsUpdatedAt;
+                lsSet(KEY_HISTORY_UNREAD, {
+                    unreadIds: [...unreadInspectionRecordIds],
+                    updatedAt: unreadInspectionUpdatedAt
+                });
+            }
+            updateInspectionHistoryBadge();
             if (changed) {
                 renderHistoryList();
                 renderDailySummaryView();
@@ -9218,7 +9326,8 @@ body.auth-ok #authScreen{display:none}
 
             // ถ้าในเครื่องมีข้อมูลที่บน Cloud ยังไม่มี/เก่ากว่า → ส่งขึ้นไปให้ครบ
             const needsPush = merged.slice(0, 45).some(r => !remoteById[r.id] || stamp(r) > stamp(remoteById[r.id]))
-                || deletedJobIds.slice(-100).some(id => !remoteDeleted.includes(id));
+                || deletedJobIds.slice(-100).some(id => !remoteDeleted.includes(id))
+                || localNotificationsNeedPush;
             if (needsPush && !pushInFlight) {
                 pushRoomStateToPublicRelay();
             }
@@ -9476,6 +9585,18 @@ body.auth-ok #authScreen{display:none}
             }).join('');
 
             box.innerHTML = `
+                ${card(`รายการใบงานทั้งหมดในเดือน (<span id="monthlyJobsShownCount">${sorted.length}</span> / ${sorted.length})`, 'fa-list', `
+                    <div class="flex w-full min-w-0 items-center gap-2">
+                        <input id="monthlySummaryJobSearch" type="search" value="${esc(monthlyJobSummarySearch)}" oninput="filterMonthlySummaryJobs(this.value)" placeholder="ค้นหาวันที่ ทะเบียน พขร. ช่าง หรือสถานะ" aria-label="ค้นหารายการใบงานทั้งหมดในเดือน" class="min-w-0 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base md:text-sm outline-none focus:ring-2 focus:ring-amber-200">
+                        <button type="button" onclick="clearMonthlySummaryJobSearch()" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">ล้าง</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-[760px] w-full text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-600 text-xs"><tr><th class="py-2 px-2">วันที่</th><th class="py-2 px-2">ทะเบียน (หาง)</th><th class="py-2 px-2">พขร.</th><th class="py-2 px-2">ช่าง</th><th class="py-2 px-2 text-center">รายการซ่อม</th><th class="py-2 px-2 text-center">ยาง</th><th class="py-2 px-2">สถานะ</th><th class="py-2 px-2"></th></tr></thead>
+                            <tbody id="monthlySummaryJobRows">${jobRows}<tr id="monthlyJobsNoResults" class="hidden"><td colspan="8" class="py-6 text-center text-xs text-slate-400">ไม่พบรายการที่ตรงกับคำค้นหา</td></tr></tbody>
+                        </table>
+                    </div>
+                `)}
                 <div class="text-sm font-bold text-slate-700 px-1">ภาพรวมเดือน ${title}</div>
                 ${shopNotice}
                 <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -9496,18 +9617,6 @@ body.auth-ok #authScreen{display:none}
                     ${card('งานซ่อมยาง', 'fa-circle-dot', dashBarList(actRows, 'bg-red-500', 'ไม่มีงานซ่อมยางในเดือนนี้'))}
                     ${card('รถที่เข้าซ่อมบ่อย', 'fa-truck-front', dashBarList(truckRows, 'bg-emerald-500', 'ไม่มีข้อมูลรถในเดือนนี้'))}
                 </div>
-                ${card(`รายการใบงานทั้งหมดในเดือน (<span id="monthlyJobsShownCount">${sorted.length}</span> / ${sorted.length})`, 'fa-list', `
-                    <div class="flex w-full min-w-0 items-center gap-2">
-                        <input id="monthlySummaryJobSearch" type="search" value="${esc(monthlyJobSummarySearch)}" oninput="filterMonthlySummaryJobs(this.value)" placeholder="ค้นหาวันที่ ทะเบียน พขร. ช่าง หรือสถานะ" aria-label="ค้นหารายการใบงานทั้งหมดในเดือน" class="min-w-0 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-base md:text-sm outline-none focus:ring-2 focus:ring-amber-200">
-                        <button type="button" onclick="clearMonthlySummaryJobSearch()" class="shrink-0 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">ล้าง</button>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-[760px] w-full text-left border-collapse">
-                            <thead class="bg-slate-100 text-slate-600 text-xs"><tr><th class="py-2 px-2">วันที่</th><th class="py-2 px-2">ทะเบียน (หาง)</th><th class="py-2 px-2">พขร.</th><th class="py-2 px-2">ช่าง</th><th class="py-2 px-2 text-center">รายการซ่อม</th><th class="py-2 px-2 text-center">ยาง</th><th class="py-2 px-2">สถานะ</th><th class="py-2 px-2"></th></tr></thead>
-                            <tbody id="monthlySummaryJobRows">${jobRows}<tr id="monthlyJobsNoResults" class="hidden"><td colspan="8" class="py-6 text-center text-xs text-slate-400">ไม่พบรายการที่ตรงกับคำค้นหา</td></tr></tbody>
-                        </table>
-                    </div>
-                `)}
             `;
             filterMonthlySummaryJobs(monthlyJobSummarySearch);
         }
@@ -9732,11 +9841,14 @@ body.auth-ok #authScreen{display:none}
         setInterval(() => { const v = document.getElementById('viewQueue'); if (v && !v.classList.contains('hidden')) renderQueueView(); }, 60000);
 
         // =====================================================
-        // ส่งมอบรถ / คืนรถ — หลักฐานลายเซ็น (เก็บในเครื่อง)
+        // ส่งมอบรถ / คืนรถ — หลักฐานลายเซ็นและรูปภาพ
         // =====================================================
         const KEY_HANDOVER = 'garage18w_handovers_v1';
+        const KEY_HANDOVER_DELETED = 'garage18w_handovers_deleted_v1';
         let handovers = lsGet(KEY_HANDOVER, []);
         if (!Array.isArray(handovers)) handovers = [];
+        let handoverDeletions = lsGet(KEY_HANDOVER_DELETED, {});
+        if (!handoverDeletions || typeof handoverDeletions !== 'object' || Array.isArray(handoverDeletions)) handoverDeletions = {};
         let hoPads = null;
         let hoPhoto = '';
         const hoNowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -9753,16 +9865,26 @@ body.auth-ok #authScreen{display:none}
             const url = URL.createObjectURL(f);
             const im = new Image();
             im.onload = () => {
-                const max = 900;
-                let w = im.width, h = im.height;
-                if (w > max) { h = Math.round(h * max / w); w = max; }
-                const c = document.createElement('canvas');
-                c.width = w; c.height = h;
-                c.getContext('2d').drawImage(im, 0, 0, w, h);
-                URL.revokeObjectURL(url);
-                hoPhoto = c.toDataURL('image/jpeg', 0.7);
-                hoPhotoRender();
-                showToast('เพิ่มรูปถ่ายหลักฐานแล้ว');
+                try {
+                    if (!im.naturalWidth || !im.naturalHeight) throw new Error('ขนาดรูปไม่ถูกต้อง');
+                    const scale = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight));
+                    const w = Math.max(1, Math.round(im.naturalWidth * scale));
+                    const h = Math.max(1, Math.round(im.naturalHeight * scale));
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) throw new Error('เตรียมพื้นที่ประมวลผลรูปไม่ได้');
+                    ctx.drawImage(im, 0, 0, w, h);
+                    const dataUrl = c.toDataURL('image/jpeg', 0.7);
+                    if (dataUrl.length > 1000000) throw new Error('รูปหลังบีบอัดยังมีขนาดใหญ่เกินไป');
+                    hoPhoto = dataUrl;
+                    hoPhotoRender();
+                    showToast('เพิ่มรูปถ่ายหลักฐานแล้ว (ย่อเป็น JPEG พร้อมซิงก์ข้ามเครื่อง)');
+                } catch (error) {
+                    showToast('เตรียมรูปไม่สำเร็จ: ' + error.message, true);
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
             };
             im.onerror = () => { URL.revokeObjectURL(url); showToast('อ่านรูปไม่ได้ ลองใหม่', true); };
             im.src = url;
@@ -9831,24 +9953,34 @@ body.auth-ok #authScreen{display:none}
             const w = document.getElementById('hoWhen'); if (w) w.value = hoNowLocal();
             showToast('ล้างฟอร์มหลักฐานแล้ว');
         }
-        function hoSave() {
+        async function hoSave() {
             hoInit();
             const g = id => ((document.getElementById(id) || {}).value || '').trim();
             const head = g('hoHead'), trailer = g('hoTrailer'), type = g('hoType') || 'ส่งมอบรถ';
             if (!head && !trailer) return showToast('กรุณาระบุทะเบียนหัวหรือหาง', true);
             if (!hoPads.from.dirty() && !hoPads.to.dirty()) return showToast('กรุณาเซ็นลายเซ็นอย่างน้อย 1 ฝ่าย', true);
             if (!hoPhoto && !confirm('ยังไม่มีรูปถ่ายผู้รับรถ ต้องการบันทึกต่อหรือไม่?')) return;
+            const now = Date.now();
             const rec = {
                 id: 'HO' + Date.now(), type, head, trailer, qid: g('hoQueue'),
                 from: g('hoFrom'), to: g('hoTo'), when: g('hoWhen') || hoNowLocal(),
-                photo: hoPhoto || '', sigFrom: hoPads.from.png(), sigTo: hoPads.to.png(), createdAt: Date.now(), seen: true
+                photo: hoPhoto || '', sigFrom: hoPads.from.png(), sigTo: hoPads.to.png(),
+                createdAt: now, updatedAt: now, seen: true
             };
             if (handovers.length >= 100 && !confirm('ประวัติครบ 100 รายการแล้ว — ต้องลบรายการเก่าสุด 1 รายการเพื่อบันทึกใหม่ ต้องการดำเนินการต่อหรือไม่?')) return;
-            handovers.unshift(rec);
-            handovers = handovers.slice(0, 100);
-            if (!lsSet(KEY_HANDOVER, handovers)) {
-                handovers = handovers.filter(h => h.id !== rec.id);
-                return showToast('พื้นที่เก็บเต็ม — ลบหลักฐานเก่าออกก่อน', true);
+            const previousHandovers = handovers;
+            handovers = [rec].concat(handovers).slice(0, 100);
+            let savedLocally = lsSet(KEY_HANDOVER, handovers);
+            let photoOmitted = false;
+            if (!savedLocally && rec.photo) {
+                rec.photo = '';
+                photoOmitted = true;
+                handovers = handovers.map(h => h.id === rec.id ? rec : h);
+                savedLocally = lsSet(KEY_HANDOVER, handovers);
+            }
+            if (!savedLocally) {
+                handovers = previousHandovers;
+                return showToast('พื้นที่เก็บเต็ม — ไม่สามารถบันทึกหลักฐานได้ กรุณาลบหลักฐานเก่าออกก่อน', true);
             }
             if (rec.qid) { const q = queueItems.find(x => x.id === rec.qid); if (q) { q.handover = rec.id; queueSave(); } }
             hoClear('from'); hoClear('to');
@@ -9857,12 +9989,35 @@ body.auth-ok #authScreen{display:none}
             hoRenderList();
             if (document.getElementById('hoHistList')) hoHistRender();
             try { renderQueueView(); } catch (e) {}
-            showToast('บันทึกหลักฐาน ' + type + ' ' + [head, trailer].filter(Boolean).join(' / ') + ' แล้ว');
+            if (photoOmitted) showToast('บันทึกข้อมูลหลักฐานแล้ว แต่พื้นที่ในเครื่องไม่พอเก็บรูป จึงบันทึกข้อความและลายเซ็นแทน', true);
+            else showToast('บันทึกหลักฐานในเครื่องแล้ว กำลังซิงก์ Firebase...');
+            const syncRecord = window.saveHandoverRecordToFirebase;
+            if (typeof syncRecord !== 'function') {
+                showToast('บันทึกในเครื่องแล้ว แต่ระบบซิงก์ Firebase ยังไม่พร้อม', true);
+                return;
+            }
+            try {
+                await syncRecord(rec);
+                if (!photoOmitted) showToast('บันทึกหลักฐานและซิงก์ข้ามเครื่องแล้ว');
+            } catch (error) {
+                console.error('Firebase handover record sync failed', error);
+                showToast('บันทึกในเครื่องแล้ว แต่ซิงก์ Firebase ไม่สำเร็จ: ' + (error && error.message ? error.message : 'กรุณาลองใหม่'), true);
+            }
         }
         function hoDel(id) {
             if (!confirm('ลบหลักฐานนี้หรือไม่?')) return;
             handovers = handovers.filter(h => h.id !== id);
             lsSet(KEY_HANDOVER, handovers);
+            const deletedAt = Date.now();
+            handoverDeletions[String(id)] = deletedAt;
+            lsSet(KEY_HANDOVER_DELETED, handoverDeletions);
+            const deleteRecord = window.deleteHandoverRecordFromFirebase;
+            if (typeof deleteRecord === 'function') {
+                deleteRecord(id, deletedAt).catch(error => {
+                    console.error('Firebase handover record delete failed', error);
+                    showToast('ลบในเครื่องแล้ว แต่ลบจาก Firebase ไม่สำเร็จ: ' + (error && error.message ? error.message : 'กรุณาลองใหม่'), true);
+                });
+            }
             queueItems.forEach(q => { if (q.handover === id) delete q.handover; });
             queueSave();
             hoRenderList();
@@ -9878,10 +10033,90 @@ body.auth-ok #authScreen{display:none}
         }
         function hoSeenAll() {
             let ch = false;
-            handovers.forEach(h => { if (!h.seen) { h.seen = true; h.seenAt = Date.now(); ch = true; } });
+            const now = Date.now();
+            const changed = [];
+            handovers.forEach(h => {
+                if (!h.seen) {
+                    h.seen = true;
+                    h.seenAt = now;
+                    h.updatedAt = now;
+                    changed.push(h);
+                    ch = true;
+                }
+            });
             if (ch) lsSet(KEY_HANDOVER, handovers);
             hoBadge();
+            if (changed.length && typeof window.saveHandoverRecordsToFirebase === 'function') {
+                window.saveHandoverRecordsToFirebase(changed).catch(error => {
+                    console.error('Firebase handover seen-state sync failed', error);
+                    showToast('อัปเดตสถานะอ่านแล้วในเครื่อง แต่ซิงก์ Firebase ไม่สำเร็จ', true);
+                });
+            }
         }
+        function mergeHandoverFirebaseRecords(remoteRecords) {
+            const localById = new Map(handovers.map(h => [String(h.id), h]));
+            const remoteById = new Map();
+            const toUpload = [];
+            const toDelete = [];
+            (Array.isArray(remoteRecords) ? remoteRecords : []).forEach(record => {
+                if (!record || !record.id) return;
+                const id = String(record.id);
+                remoteById.set(id, record);
+                const local = localById.get(id);
+                const remoteUpdated = Number(record.updatedAt || record.createdAt) || 0;
+                const localUpdated = local ? Number(local.updatedAt || local.createdAt) || 0 : 0;
+                const localDeletedAt = Number(handoverDeletions[id]) || 0;
+                if (record.deleted === true) {
+                    if (local && localUpdated > remoteUpdated) {
+                        delete handoverDeletions[id];
+                        localById.set(id, local);
+                        toUpload.push(local);
+                    } else {
+                        handoverDeletions[id] = Math.max(localDeletedAt, remoteUpdated);
+                        localById.delete(id);
+                    }
+                    return;
+                }
+                if (localDeletedAt >= remoteUpdated && localDeletedAt > 0) {
+                    localById.delete(id);
+                    toDelete.push({ id: id, updatedAt: localDeletedAt });
+                } else if (!local || remoteUpdated >= localUpdated) {
+                    delete handoverDeletions[id];
+                    localById.set(id, record);
+                } else {
+                    toUpload.push(local);
+                }
+            });
+            localById.forEach((record, id) => {
+                if (handoverDeletions[id]) {
+                    localById.delete(id);
+                    if (!remoteById.has(id)) toDelete.push({ id: id, updatedAt: Number(handoverDeletions[id]) || 0 });
+                } else if (!remoteById.has(id)) toUpload.push(record);
+            });
+            Object.keys(handoverDeletions).forEach(id => {
+                if (!remoteById.has(id)) toDelete.push({ id: id, updatedAt: Number(handoverDeletions[id]) || 0 });
+            });
+            handovers = Array.from(localById.values())
+                .sort((a, b) => (Number(b.updatedAt || b.createdAt) || 0) - (Number(a.updatedAt || a.createdAt) || 0))
+                .slice(0, 100);
+            lsSet(KEY_HANDOVER_DELETED, handoverDeletions);
+            if (!lsSet(KEY_HANDOVER, handovers)) {
+                showToast('โหลดหลักฐานจาก Firebase แล้ว แต่พื้นที่ในเครื่องไม่พอเก็บรายการทั้งหมด', true);
+            }
+            hoRenderList();
+            if (document.getElementById('hoHistList')) hoHistRender();
+            return {
+                toUpload: toUpload.filter((record, index, list) =>
+                    record && record.id && list.findIndex(item => item && String(item.id) === String(record.id)) === index),
+                toDelete: toDelete.filter((record, index, list) =>
+                    record && record.id && list.findIndex(item => item && String(item.id) === String(record.id)) === index)
+            };
+        }
+        window.mergeHandoverFirebaseRecords = mergeHandoverFirebaseRecords;
+        window.reportHandoverFirebaseSyncError = function (error) {
+            const detail = error && error.message ? ': ' + error.message : '';
+            showToast('ซิงก์หลักฐานส่งมอบกับ Firebase ไม่สำเร็จ' + detail + ' ข้อมูลในเครื่องยังคงอยู่', true);
+        };
         function hoRow(h) {
             return `<div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
                     ${h.photo ? `<img src="${h.photo}" alt="photo" title="รูปถ่ายผู้รับ" style="height:52px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer" onclick="hoOpen('${h.id}')">` : ''}
@@ -10007,14 +10242,7 @@ ${h.photo ? `<div class="ph"><div class="lbl">รูปถ่ายผู้ร�
         }
         document.addEventListener('DOMContentLoaded', () => {
             try { hoSyncSelect(); } catch (e) {}
-            const activeJobCount = inspectionHistory.filter(r => r.jobStatus !== 'ซ่อมเสร็จสิ้น').length;
-            const historyBadge = document.getElementById('historyCountBadge');
-            const inspectBadge = document.getElementById('inspectTabBadge');
-            if (historyBadge) historyBadge.textContent = activeJobCount;
-            if (inspectBadge) {
-                inspectBadge.textContent = activeJobCount > 99 ? '99+' : String(activeJobCount);
-                inspectBadge.classList.toggle('hidden', activeJobCount === 0);
-            }
+            updateInspectionHistoryBadge();
         });
 
         function switchMainTab(tabName) {
@@ -15197,6 +15425,7 @@ const ONLINE_USERS_PATH = "garage18w/online_users";
 const SIGN_NOTIFICATIONS_PATH = "garage18w/sign_notifications";
 const PARTS_REQUESTS_PATH = "garage18w/parts_requests";
 const PARTS_SIGN_NOTIFICATIONS_PATH = "garage18w/parts_sign_notifications";
+const HANDOVERS_PATH = "garage18w/handovers";
 const PARTS_BUS_KEY = "pgs_parts_bus_v1";
 const PARTS_CFG_KEY = "pgs_bridge_cfg_v1";
 const GARAGE_STORE_ZONES = {
@@ -15224,6 +15453,8 @@ let stopHistoryListener = null;
 let stopOnlineListener = null;
 let stopOnlineConnectionListener = null;
 let stopOnlineClockListener = null;
+let stopHandoverListener = null;
+const handoverSyncInFlight = new Set();
 let statusTimer = null;
 let stopGarageStoreListeners = [];
 let onlineSessionRef = null;
@@ -15323,6 +15554,102 @@ function stopGarageStoreSync() {
   stopGarageStoreListeners.forEach(function (stop) { stop(); });
   stopGarageStoreListeners = [];
 }
+
+function reportHandoverSyncError(error) {
+  console.error("Firebase handover sync failed", error);
+  if (typeof window.reportHandoverFirebaseSyncError === "function") {
+    window.reportHandoverFirebaseSyncError(error);
+  }
+}
+
+async function writeHandoverRecordToFirebase(record, reserved) {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์หลักฐาน");
+  if (!record || !record.id) throw new Error("ข้อมูลหลักฐานไม่ครบ");
+  if (record.photo && String(record.photo).length > 1000000) {
+    throw new Error("รูปมีขนาดใหญ่เกินขอบเขตการซิงก์ กรุณาเลือกรูปใหม่");
+  }
+  const key = String(record.id);
+  if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("รหัสหลักฐานไม่ถูกต้อง");
+  if (!reserved && handoverSyncInFlight.has(key)) return null;
+  if (!reserved) handoverSyncInFlight.add(key);
+  const data = Object.assign({}, record, {
+    firebaseUpdatedAt: Date.now(),
+    firebaseUpdatedBy: auth.currentUser.uid
+  });
+  try {
+    await set(ref(db, HANDOVERS_PATH + "/" + key), data);
+    return data;
+  } finally {
+    if (!reserved) handoverSyncInFlight.delete(key);
+  }
+}
+
+async function saveHandoverRecordToFirebase(record) {
+  return writeHandoverRecordToFirebase(record, false);
+}
+
+async function saveHandoverRecordsToFirebase(records) {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนซิงก์หลักฐาน");
+  const list = Array.isArray(records)
+    ? records.filter(record => record && record.id && !handoverSyncInFlight.has(String(record.id)))
+    : [];
+  list.forEach(record => handoverSyncInFlight.add(String(record.id)));
+  try {
+    for (let i = 0; i < list.length; i += 5) {
+      const results = await Promise.allSettled(list.slice(i, i + 5).map(record => writeHandoverRecordToFirebase(record, true)));
+      const failed = results.find(result => result.status === "rejected");
+      if (failed) throw failed.reason;
+    }
+  } finally {
+    list.forEach(record => handoverSyncInFlight.delete(String(record.id)));
+  }
+}
+
+function stopHandoverSync() {
+  if (stopHandoverListener) stopHandoverListener();
+  stopHandoverListener = null;
+}
+
+function startHandoverSync() {
+  stopHandoverSync();
+  if (!db || !auth || !auth.currentUser) return;
+  stopHandoverListener = onValue(ref(db, HANDOVERS_PATH), function (snapshot) {
+    const value = snapshot.val();
+    const remoteRecords = value && typeof value === "object"
+      ? Object.keys(value).map(key => value[key]).filter(record => record && typeof record === "object")
+      : [];
+    if (typeof window.mergeHandoverFirebaseRecords !== "function") return;
+    const mergeResult = window.mergeHandoverFirebaseRecords(remoteRecords);
+    const writes = [];
+    if (mergeResult.toUpload.length) writes.push(saveHandoverRecordsToFirebase(mergeResult.toUpload));
+    if (mergeResult.toDelete.length) {
+      writes.push(Promise.all(mergeResult.toDelete.map(record =>
+        window.deleteHandoverRecordFromFirebase(record.id, record.updatedAt))));
+    }
+    if (writes.length) Promise.all(writes).catch(reportHandoverSyncError);
+  }, reportHandoverSyncError);
+}
+
+window.saveHandoverRecordToFirebase = saveHandoverRecordToFirebase;
+window.saveHandoverRecordsToFirebase = saveHandoverRecordsToFirebase;
+window.deleteHandoverRecordFromFirebase = async function (id, updatedAt) {
+  if (!db || !auth || !auth.currentUser) throw new Error("กรุณาเข้าสู่ระบบก่อนลบหลักฐานจาก Firebase");
+  const key = String(id || "");
+  if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("รหัสหลักฐานไม่ถูกต้อง");
+  if (handoverSyncInFlight.has(key)) return;
+  handoverSyncInFlight.add(key);
+  try {
+    await set(ref(db, HANDOVERS_PATH + "/" + key), {
+      id: key,
+      deleted: true,
+      updatedAt: Number(updatedAt) || Date.now(),
+      firebaseUpdatedAt: Date.now(),
+      firebaseUpdatedBy: auth.currentUser.uid
+    });
+  } finally {
+    handoverSyncInFlight.delete(key);
+  }
+};
 
 window.saveGarageStoreData = async function (zone, value) {
   const config = GARAGE_STORE_ZONES[zone];
@@ -16381,6 +16708,7 @@ try {
       startOnlineTracking(user);
       startErpSync();
       startGarageStoreSync();
+      startHandoverSync();
       startSignNotificationSync();
       startPartsRequestSync();
       startPartsSignNotificationSync();
@@ -16400,6 +16728,7 @@ try {
       stopOnlineTracking();
       stopErpSync();
       stopGarageStoreSync();
+      stopHandoverSync();
       stopSignNotificationSync();
       stopPartsRequestSync();
       stopPartsSignNotificationSync();
