@@ -11406,12 +11406,20 @@ function statusChip(s){var m={draft:['ฉบับร่าง','bg-slate-100 te
 function render(){flushSave();if(st.view==='editor'&&cur())renderEditor();else if(st.view==='summary')renderSummary();else renderList();badge()}
 function goView(v){flushSave();st.view=v==='summary'?'summary':'list';st.id='';render();try{window.scrollTo(0,0)}catch(e){}}
 
-function renderList(){
- var box=document.getElementById('quoteRoot');if(!box)return;
- var all=docs(),L=all.filter(function(d){return !isApprovedDoc(d)}),sum=L.reduce(function(a,d){return safeNum(a+totals(d).grand)},0),pend=L.filter(function(d){return !isApprovedDoc(d)}).length,nApp=all.length-L.length;
- var cust=customers(),idx=storeIdx();
- var jobOpts=jobList().map(function(r){return '<option value="'+h(r.id)+'">'+h(r.id)+' · '+h(r.tractorPlate||'-')+' · '+h(r.jobStatus||'')+'</option>'}).join('');
- var cards=L.length?L.map(function(d){
+var quoteListSearchQuery='';
+function quoteListSearchText(d){
+ var info=signatureInfo(normDoc(d)),meta=d.signMeta||{},statusLabels={draft:'ฉบับร่าง',sent:'ส่งสโตร์แล้ว',approved:'อนุมัติแล้ว'};
+ var signerMeta=Object.keys(meta).map(function(key){var entry=meta[key]||{};return [entry.name,entry.by].join(' ')}).join(' ');
+ var signers=info.signed.map(function(s){return s.label+' '+s.name}).join(' ');
+ var signStatus=info.missing.length?'เซ็นแล้ว '+info.signed.length+'/5 ลงชื่อแล้ว':'ลงชื่อครบ 5/5 เซ็นแล้วครบ';
+ var approvalStatus=d.sign&&String(d.sign.customer||'').trim()?'ลงชื่ออนุมัติแล้ว':'รอแอดมินลงชื่อ';
+ var kind=d.kind==='parts'?'ใบเสนอขายอะไหล่':'ใบเสนอราคาซ่อม';
+ return [d.no,d.id,d.jobId,d.headPlate,d.trailerPlate,(d.customer||{}).name,statusLabels[d.status]||d.status,approvalStatus,kind,d.source==='store'?'จากสโตร์':'',signers,info.missing.join(' '),signerMeta,signStatus].join(' ').toLocaleLowerCase();
+}
+function renderQuoteListCards(list){
+ var query=String(quoteListSearchQuery||'').trim().toLocaleLowerCase();
+ var matches=list.filter(function(d){return !query||quoteListSearchText(d).indexOf(query)!==-1});
+ var cards=matches.map(function(d){
   var t=totals(normDoc(d));
   return '<div class="rounded-xl border border-slate-200 bg-white p-3 hover:border-amber-300 transition">'+
    '<div class="flex flex-wrap items-center justify-between gap-2">'+
@@ -11427,8 +11435,28 @@ function renderList(){
    '<div class="text-[11px] text-slate-500">'+(d.headPlate?'รถ '+h(d.headPlate)+(d.trailerPlate?' + '+h(d.trailerPlate):''):'— ไม่ระบุรถ')+' · '+thd(d.date)+' · อะไหล่ '+(d.parts||[]).length+' รายการ'+(d.kind==='parts'?'':' · ค่าแรง '+(d.labor||[]).length+' รายการ')+'</div>'+
    '<div class="mt-2">'+signatureSummaryHtml(d)+'</div>'+
    '<div class="mt-1 text-xs font-bold text-emerald-700">รวม '+nf(t.grand)+' ฿'+(t.rej?' <span class="text-red-500 font-semibold">(ไม่อนุมัติ '+nf(t.rej)+' ฿)</span>':'')+'</div>'+
-  '</div>'
- }).join(''):'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-400">ยังไม่มีใบเสนอราคาที่ค้างอยู่ — ใบที่อนุมัติแล้วดูได้ใน “แดชบอร์ดสรุป”</div>';
+  '</div>';
+ }).join('');
+ var resultCount=document.getElementById('qgListSearchCount'),clear=document.getElementById('qgListSearchClear'),container=document.getElementById('qgQuoteListCards');
+ if(resultCount)resultCount.textContent=query?'แสดง '+matches.length+' / '+list.length+' ใบ':list.length+' ใบ';
+ if(clear)clear.classList.toggle('hidden',!quoteListSearchQuery);
+ if(container)container.innerHTML=cards||(query?'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500" role="status">ไม่พบใบเสนอราคาที่ตรงกับคำค้นหา “'+h(quoteListSearchQuery.trim())+'”</div>':'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-400">ยังไม่มีใบเสนอราคาที่ค้างอยู่ — ใบที่อนุมัติแล้วดูได้ใน “แดชบอร์ดสรุป”</div>');
+}
+function searchQuoteList(value){
+ quoteListSearchQuery=String(value||'');
+ renderQuoteListCards(docs().filter(function(d){return !isApprovedDoc(d)}));
+}
+function clearQuoteListSearch(){
+ quoteListSearchQuery='';
+ var input=document.getElementById('qgListSearch');
+ if(input){input.value='';input.focus()}
+ renderQuoteListCards(docs().filter(function(d){return !isApprovedDoc(d)}));
+}
+function renderList(){
+ var box=document.getElementById('quoteRoot');if(!box)return;
+ var all=docs(),L=all.filter(function(d){return !isApprovedDoc(d)}),sum=L.reduce(function(a,d){return safeNum(a+totals(d).grand)},0),pend=L.filter(function(d){return !isApprovedDoc(d)}).length,nApp=all.length-L.length;
+ var cust=customers(),idx=storeIdx();
+ var jobOpts=jobList().map(function(r){return '<option value="'+h(r.id)+'">'+h(r.id)+' · '+h(r.tractorPlate||'-')+' · '+h(r.jobStatus||'')+'</option>'}).join('');
 
  box.innerHTML=
   '<div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">'+
@@ -11448,13 +11476,63 @@ function renderList(){
     '<div class="flex flex-col sm:flex-row gap-2"><select id="qgJobPickList" class="flex-grow px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs"><option value="">— เลือกใบงาน —</option>'+jobOpts+'</select>'+
     '<button onclick="QG.quickFromJob()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>สร้างจากใบงาน + ดึงรายการ</button></div>'+
    '</div>'+
-   '<div class="mt-4 space-y-2">'+cards+'</div>'+
+    '<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">'+
+     '<div class="flex w-full max-w-xl items-center gap-2"><label class="sr-only" for="qgListSearch">ค้นหารายการใบเสนอราคา</label><input id="qgListSearch" type="search" value="'+h(quoteListSearchQuery)+'" oninput="QG.searchQuoteList(this.value)" placeholder="ค้นหาเลขที่ใบงาน / ทะเบียน / ลูกค้า / สถานะ / ผู้ลงชื่อ" class="min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"><button id="qgListSearchClear" type="button" onclick="QG.clearQuoteListSearch()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100'+(quoteListSearchQuery?'':' hidden')+'">ล้างคำค้น</button></div>'+
+     '<span id="qgListSearchCount" class="text-xs text-slate-500 sm:text-right"></span>'+
+    '</div>'+
+    '<div id="qgQuoteListCards" class="mt-2 space-y-2"></div>'+
   '</div>';
+ renderQuoteListCards(L);
+}
+var approvedSearchQuery='';
+function approvedQuoteDocs(){
+ return docs().filter(function(d){return isApprovedDoc(d)}).sort(function(a,b){
+  var wa=((a.signMeta||{}).customer||{}).at||a.updatedAt||0,wb=((b.signMeta||{}).customer||{}).at||b.updatedAt||0;
+  return wb-wa;
+ });
+}
+function approvedSearchText(d){
+ var info=signatureInfo(normDoc(d)),meta=d.signMeta||{};
+ var signerMeta=Object.keys(meta).map(function(key){var entry=meta[key]||{};return [entry.name,entry.by].join(' ')}).join(' ');
+ var signers=info.signed.map(function(s){return s.label+' '+s.name}).join(' ');
+ var status=info.missing.length?'เซ็นแล้ว '+info.signed.length+'/5 ลงชื่อแล้ว':'ลงชื่อครบ 5/5 เซ็นแล้วครบ';
+ return [d.no,d.id,d.jobId,d.date,thd(d.date),(d.customer||{}).name,d.headPlate,d.trailerPlate,signers,info.missing.join(' '),signerMeta,status].join(' ').toLocaleLowerCase();
+}
+function renderApprovedHistory(approved){
+ var query=String(approvedSearchQuery||'').trim().toLocaleLowerCase();
+ var matches=approved.filter(function(d){return !query||approvedSearchText(d).indexOf(query)!==-1});
+ var amount=matches.reduce(function(sum,d){return safeNum(sum+totals(normDoc(d)).grand)},0);
+ var count=document.getElementById('qgApprovedCount'),clear=document.getElementById('qgApprovedClear'),rows=document.getElementById('qgApprovedRows');
+ if(count)count.textContent=matches.length+' ใบ · '+nf(amount)+' ฿';
+ if(clear)clear.classList.toggle('hidden',!approvedSearchQuery);
+ if(!rows)return;
+ rows.innerHTML=matches.length?matches.map(function(d){
+  var t=totals(normDoc(d)),when=((d.signMeta||{}).customer||{}).at||0;
+  return '<div class="flex flex-wrap items-center gap-2 px-3 py-2">'+
+   '<span class="font-mono text-[10px] font-extrabold bg-slate-900 text-amber-400 px-2 py-1 rounded-lg">'+h(d.no)+'</span>'+
+   '<div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-800">'+h((d.customer||{}).name||'-')+'</div>'+
+   '<div class="text-[10px] text-slate-500">'+thd(d.date)+(d.headPlate?' · รถ '+h(d.headPlate):'')+(when?' · อนุมัติ '+new Date(when).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'')+'</div></div>'+
+   '<div class="w-full">'+signatureSummaryHtml(d)+'</div>'+
+   '<span class="text-xs font-extrabold text-emerald-700 whitespace-nowrap">'+nf(t.grand)+' ฿</span>'+
+   '<div class="flex gap-1"><button onclick="QG.openDoc(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">เปิด</button>'+
+   '<button onclick="QG.printFrom(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">พิมพ์</button></div>'+
+  '</div>';
+ }).join(''):query?'<div class="p-6 text-center text-[11px] text-slate-500" role="status">ไม่พบใบที่ตรงกับคำค้นหา “'+h(approvedSearchQuery.trim())+'”</div>':'<div class="p-6 text-center text-[11px] text-slate-400">ยังไม่มีใบที่อนุมัติ — เมื่อแอดมินลงชื่อ “ผู้อนุมัติซ่อม/ลูกค้า” ใบจะย้ายมาแสดงที่นี่</div>';
+}
+function searchApproved(value){
+ approvedSearchQuery=String(value||'');
+ renderApprovedHistory(approvedQuoteDocs());
+}
+function clearApprovedSearch(){
+ approvedSearchQuery='';
+ var input=document.getElementById('qgApprovedSearch');
+ if(input){input.value='';input.focus()}
+ renderApprovedHistory(approvedQuoteDocs());
 }
 function renderSummary(){
  var box=document.getElementById('quoteRoot');if(!box)return;
  var L=docs(),td=today(),idx=storeIdx();
- var aps=L.filter(function(d){return isApprovedDoc(d)}).sort(function(a,b){var wa=((a.signMeta||{}).customer||{}).at||a.updatedAt||0,wb=((b.signMeta||{}).customer||{}).at||b.updatedAt||0;return wb-wa});
+ var aps=approvedQuoteDocs();
  var map={},nAppr=0,nPend=0,tAppr=0,tAll=0,nToday=0,gToday=0;
  L.forEach(function(d){
   var day=String(d.date||'').slice(0,10)||'-',g=totals(normDoc(d)).grand,ap=isApprovedDoc(d);
@@ -11475,18 +11553,6 @@ function renderSummary(){
   '</tr>'
  }).join('');
  var kpi=function(bg,bd,tc,lb,val,sub){return '<div class="rounded-xl '+bg+' '+bd+' px-3 py-2"><div class="text-[10px] font-bold '+tc+'">'+lb+'</div><div class="text-lg font-extrabold '+tc+'">'+val+'</div>'+(sub?'<div class="text-[10px] '+tc+' opacity-80">'+sub+'</div>':'')+'</div>'};
- var apRows=aps.map(function(d){
-  var t=totals(normDoc(d)),when=((d.signMeta||{}).customer||{}).at||0;
-  return '<div class="flex flex-wrap items-center gap-2 px-3 py-2">'+
-   '<span class="font-mono text-[10px] font-extrabold bg-slate-900 text-amber-400 px-2 py-1 rounded-lg">'+h(d.no)+'</span>'+
-   '<div class="min-w-0 flex-1"><div class="text-xs font-bold text-slate-800">'+h((d.customer||{}).name||'-')+'</div>'+
-   '<div class="text-[10px] text-slate-500">'+thd(d.date)+(d.headPlate?' · รถ '+h(d.headPlate):'')+(when?' · อนุมัติ '+new Date(when).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'')+'</div></div>'+
-   '<div class="w-full">'+signatureSummaryHtml(d)+'</div>'+
-   '<span class="text-xs font-extrabold text-emerald-700 whitespace-nowrap">'+nf(t.grand)+' ฿</span>'+
-   '<div class="flex gap-1"><button onclick="QG.openDoc(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">เปิด</button>'+
-   '<button onclick="QG.printFrom(\''+d.id+'\')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">พิมพ์</button></div>'+
-  '</div>';
- }).join('');
  box.innerHTML=
   '<div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200">'+
    '<div class="flex flex-wrap items-start justify-between gap-3">'+
@@ -11508,8 +11574,11 @@ function renderSummary(){
     kpi('bg-white','border border-slate-200','text-slate-700','วันที่มีเอกสาร',Object.keys(map).length+' วัน','')+
    '</div>'+
    '<div class="mt-4 rounded-xl border border-emerald-200 overflow-hidden">'+
-    '<div class="px-3 py-2 bg-emerald-50 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-1"><div class="text-xs font-extrabold text-emerald-800"><i class="fa-solid fa-clock-rotate-left mr-1"></i>ประวัติใบที่อนุมัติแล้ว <span class="text-[10px] font-semibold text-emerald-700">'+aps.length+' ใบ · '+nf(tAppr)+' ฿</span></div><div class="text-[10px] text-slate-500">ใบที่อนุมัติแล้วย้ายออกจาก “รายการใบงาน” มาที่นี่อัตโนมัติ</div></div>'+
-    '<div class="max-h-[300px] overflow-y-auto bg-white divide-y divide-slate-100">'+(apRows||'<div class="p-6 text-center text-[11px] text-slate-400">ยังไม่มีใบที่อนุมัติ — เมื่อแอดมินลงชื่อ “ผู้อนุมัติซ่อม/ลูกค้า” ใบจะย้ายมาแสดงที่นี่</div>')+'</div>'+
+     '<div class="px-3 py-2 bg-emerald-50 border-b border-emerald-200">'+
+      '<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0 text-xs font-extrabold text-emerald-800"><i class="fa-solid fa-clock-rotate-left mr-1"></i>ประวัติใบที่อนุมัติแล้ว <span id="qgApprovedCount" class="text-[10px] font-semibold text-emerald-700"></span></div><div class="text-[10px] text-slate-500">ใบที่อนุมัติแล้วย้ายออกจาก “รายการใบงาน” มาที่นี่อัตโนมัติ</div></div>'+
+      '<div class="mt-2 flex w-full max-w-xl items-center gap-2"><label class="sr-only" for="qgApprovedSearch">ค้นหาประวัติใบที่อนุมัติแล้ว</label><input id="qgApprovedSearch" type="search" value="'+h(approvedSearchQuery)+'" oninput="QG.searchApproved(this.value)" placeholder="ค้นหาเลขที่ใบงาน / ทะเบียน / ลูกค้า / ผู้ลงชื่อ / สถานะเซ็น" class="min-w-0 w-full flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-base sm:text-sm"><button id="qgApprovedClear" type="button" onclick="QG.clearApprovedSearch()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100'+(approvedSearchQuery?'':' hidden')+'">ล้างคำค้น</button></div>'+
+     '</div>'+
+     '<div id="qgApprovedRows" class="max-h-[300px] overflow-y-auto bg-white divide-y divide-slate-100"></div>'+
    '</div>'+
    '<div class="mt-4 rounded-xl border border-slate-200 overflow-hidden">'+
     '<div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1"><div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-calendar-day text-amber-500 mr-1"></i>สรุปรายวัน (ล่าสุด '+Math.min(days.length,31)+' วัน)</div><div class="text-[10px] text-slate-400">ยอดอนุมัติ = ใบที่แอดมินลงชื่ออนุมัติแล้ว</div></div>'+
@@ -11519,6 +11588,7 @@ function renderSummary(){
    '</div>'+
    '<div class="mt-3 text-[10px] text-slate-400">หมายเหตุ: เมื่อแอดมินกรอกรหัสและลงชื่อ “ผู้อนุมัติซ่อม/ลูกค้า” สถานะใบจะเปลี่ยนเป็น “อนุมัติแล้ว” อัตโนมัติ และย้ายไปอยู่ในประวัติด้านบน</div>'+
   '</div>';
+ renderApprovedHistory(aps);
 }
 function quickFromJob(){
  var el=document.getElementById('qgJobPickList'),id=el?el.value:'';
@@ -11677,7 +11747,7 @@ function printFrom(id){
  var keep=st.id;flushSave();st.id=id;printDoc();st.id=keep;
 }
 
-window.QG={render:render,newDoc:newDoc,openDoc:openDoc,back:back,del:del,delCur:delCur,status:setStatus,setStatus:setStatus,set:set,setSign:setSign,custPick:custPick,kind:kind,goView:goView,
+window.QG={render:render,newDoc:newDoc,openDoc:openDoc,back:back,del:del,delCur:delCur,status:setStatus,setStatus:setStatus,set:set,setSign:setSign,custPick:custPick,kind:kind,goView:goView,searchQuoteList:searchQuoteList,clearQuoteListSearch:clearQuoteListSearch,searchApproved:searchApproved,clearApprovedSearch:clearApprovedSearch,
  pickJob:pickJob,pullJobItems:pullJobItems,quickFromJob:quickFromJob,
  repAdd:repAdd,repSet:repSet,repQty:repQty,repAppr:repAppr,repDel:repDel,
  labAdd:labAdd,labSet:labSet,labAppr:labAppr,labDel:labDel,labRate:labRate,labDraftLookup:labDraftLookup,labDraftCalc:labDraftCalc,labDraftPriceChanged:labDraftPriceChanged,labDraftAmountChanged:labDraftAmountChanged,
