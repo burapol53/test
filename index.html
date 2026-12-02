@@ -926,6 +926,10 @@ body.auth-ok #authScreen{display:none}
                             <span class="hidden md:inline">ตรวจเช็ครถ <span class="text-[11px] opacity-85">(มือถือ/ช่าง)</span></span>
                             <span id="inspectTabBadge" class="hidden max-md:absolute max-md:top-1 max-md:right-1.5 md:ml-auto bg-orange-600 text-white text-[10px] md:text-xs px-1.5 py-0.5 rounded-full font-bold leading-none">0</span>
                         </button>
+                        <button onclick="switchMainTab('tireTeam')" id="tabBtnTireTeam" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
+                            <i class="fa-solid fa-compact-disc text-base md:text-lg"></i>
+                            <span class="leading-tight">ตรวจเช็กยาง</span>
+                        </button>
                         <button onclick="switchMainTab('queue')" id="tabBtnQueue" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer">
                             <i class="fa-solid fa-list-ol text-sm md:text-base w-4 text-center shrink-0"></i>
                             <span>คิวรถ</span>
@@ -991,18 +995,13 @@ body.auth-ok #authScreen{display:none}
                                 <i class="fa-solid fa-wifi mr-1"></i>รหัสซิงค์อู่: GARAGE-18W
                             </button>
                         </div>
-                        <p class="text-xs text-slate-500">เกณฑ์ความลึกดอกยางมาตรฐาน: <strong class="text-emerald-600">สูงสุด 15 มม.</strong> | <strong class="text-amber-600">เตือนใกล้หมด ≤ 4.5 มม.</strong> | <strong class="text-red-600">ต่ำสุดห้ามต่ำกว่า 3 มม. (ยางอะไหล่ 2 มม.)</strong></p>
+                        <p class="text-xs text-slate-500">ตรวจสภาพรถและบันทึกรายการซ่อมในแบบฟอร์มนี้ · ข้อมูลยางอยู่ที่เมนูตรวจเช็กยาง</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end">
+                <div class="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:justify-end">
                     <button type="button" onclick="syncNowManual()" class="px-2 sm:px-3 py-2.5 sm:py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-[11px] sm:text-sm font-bold transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
                         <i class="fa-solid fa-rotate" id="quickSyncIcon"></i>
                         <span>ดึงข้อมูลล่าสุด</span>
-                    </button>
-                    <button type="button" onclick="setAllTiresNormal()" class="px-2 sm:px-3 py-2.5 sm:py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-[11px] sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
-                        <i class="fa-solid fa-check-double"></i>
-                        <span class="sm:hidden">ยางปกติ 15มม.</span>
-                        <span class="hidden sm:inline">ตั้งค่ายางปกติ (15 มม.)</span>
                     </button>
                     <button type="button" onclick="resetInspectionForm()" class="px-2 sm:px-3 py-2.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[11px] sm:text-sm font-medium transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
                         <i class="fa-solid fa-rotate-right"></i>
@@ -1052,16 +1051,7 @@ body.auth-ok #authScreen{display:none}
                     </div>
                 </div>
 
-                <!-- ตัวเลือกประเภทรถ / ผังยางหลักจุดเดียว -->
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5">
-                    <label for="vehicleLayoutSelect" class="block text-xs font-extrabold text-amber-900">
-                        <i class="fa-solid fa-truck-moving text-amber-600 mr-1"></i>ประเภทรถ / ผังยาง <span class="text-red-500">*</span>
-                    </label>
-                    <select id="vehicleLayoutSelect" onchange="applyVehicleLayoutSelection(this.value, true)" class="w-full px-3 py-2.5 bg-white border border-amber-300 rounded-xl text-base md:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
-                        <option value="รถเทลเลอร์หัวลาก|||หางกึ่งพ่วง 3 เพลา (12 ล้อ)">หัวลาก 10 + หางกึ่งพ่วง 12 + อะไหล่ 2 [24 เส้น]</option>
-                    </select>
-                    <p id="vehicleLayoutHint" class="text-[11px] text-amber-800 leading-relaxed">เลือกครั้งเดียวเพื่อกำหนดประเภทรถ จำนวนล้อ และยางอะไหล่ พร้อมอัปเดตผังทันที</p>
-                </div>
+                
 
                 <!-- Row 0: แยกส่วนหัว และ ส่วนหาง ชัดเจน (จากแบบฟอร์ม เช็ครถ.xlsx บริษัท พยัคฆ์ขนส่ง จำกัด) -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1250,8 +1240,160 @@ body.auth-ok #authScreen{display:none}
                 </div>
 
 
-                <!-- Step 3: Interactive Tire Map -->
-                <div id="stepTireCard" class="relative bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                
+                                
+                    
+                    
+                
+                <div class="space-y-6">
+                    <!-- Step 3: Repair Checklist -->
+                    <div id="stepChecklistCard" class="relative bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-slate-100">
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-amber-500 text-slate-900 font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs"><i class="fa-solid fa-compact-disc"></i></span>
+                                <h3 class="font-bold text-slate-800 text-base">รายการตรวจเช็คสภาพรถก่อนรับงาน (Truck Check Sheet)</h3>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs text-slate-500">กดเลือกสถานะในรายการที่ผิดปกติ หรือ “ตั้งรายการที่เหลือเป็นปกติ”</span>
+                                <button type="button" onclick="setRemainingChecklistNormal()" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold transition shrink-0">
+                                    <i class="fa-solid fa-check-double mr-1"></i>ตั้งรายการที่เหลือเป็นปกติ
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- เลือกประเภทรถตามแบบฟอร์ม เช็ครถ.xlsx (แยกชุดรายการตรวจ 12 ประเภท) -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-truck-front text-amber-500 mr-1"></i>ชุดตรวจตามประเภทรถ:</span>
+                                <select id="checklistVehiclePreset" aria-hidden="true" tabindex="-1" class="hidden px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+                                    <option value="custom">กำหนดหัว/หางเอง (เลือกด้านบน)</option>
+                                    <option value="รถเดี่ยว">รถเดี่ยว</option>
+                                    <option value="รถกระบะ">รถกระบะ</option>
+                                    <option value="รถเดี่ยวเครน">รถติดตั้งเครน</option>
+                                    <option value="รถพ่วง">รถเทลเลอร์ (ชีต รถพ่วง)</option>
+                                    <option value="รถเทลเลอร์">รถเทลเลอร์ (ชีต รถเทลเลอร์)</option>
+                                    <option value="รถพ่วงดั๊ม">รถพ่วงดั๊ม (ชีต รถพ่วงดั๊ม)</option>
+                                    <option value="พ่วง-หัว">รถพ่วงพื้นเรียบ</option>
+                                    <option value="หางพ่วง">รถหางพ่วงพื้นเรียบ</option>
+                                    <option value="พ่วงดั๊ม-หัว">รถพ่วงดั๊ม (ชีต พ่วงดั๊ม-หัว)</option>
+                                    <option value="หางพ่วงดั๊ม">รถหางพ่วงดั๊ม</option>
+                                    <option value="หัวลาก">รถเทลเลอร์หัวลาก</option>
+                                    <option value="หางกึ่งพ่วง">รถหางกึ่งพ่วงคอก</option>
+                                </select>
+                                <span id="checklistPresetHint" class="text-[10px] text-slate-500"></span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-200">
+                                <span class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-toolbox text-amber-500 mr-1"></i>ชุดอุปกรณ์ประจำรถ:</span>
+                                <select id="equipSetSelect" onchange="onEquipSetChange()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+                                    <option value="auto">อัตโนมัติ (ตามประเภทรถ)</option>
+                                    <option value="single">รถเดี่ยว</option>
+                                    <option value="khok">รถพ่วงคอก</option>
+                                    <option value="flat">รถพ่วงพื้นเรียบ</option>
+                                    <option value="semi">รถเทลเลอร์ (หัวลาก + หางกึ่งพ่วงพื้นเรียบ)</option>
+                                    <option value="dump">รถพ่วงดั๊ม</option>
+                                </select>
+                                <span id="equipSetHint" class="text-[10px] text-slate-500"></span>
+                            </div>
+                        </div>
+
+                        <!-- Checklist set indicator + category pills (สร้างตามประเภทรถ หัว/หาง) -->
+                        <div id="checklistSetInfo" class="text-[11px] text-slate-500 mb-2"></div>
+                        <div id="checklistCategoryPills" class="flex flex-wrap gap-1.5 pb-2 mb-4"></div>
+
+                        <!-- Dynamic Checklist Container -->
+                        <div id="checklistContainer" class="space-y-4">
+                            <!-- Populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Additional Notes & Save Button Card -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                                <i class="fa-solid fa-comment-medical text-amber-500 mr-1"></i> รายละเอียดงานซ่อมเพิ่มเติม / หมายเหตุช่าง
+                            </label>
+                            <textarea id="generalNotes" rows="3" placeholder="ระบุอาการผิดปกติอื่นๆ ที่คนขับแจ้ง หรือรายการอะไหล่ที่ต้องเบิกเพิ่มเติม..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition"></textarea>
+                        </div>
+
+                        <!-- Live Summary Banner before Save -->
+                        <div class="relative bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-xs sm:text-sm text-slate-700 space-y-0.5">
+                                <div class="font-bold text-slate-900">สรุปใบงานก่อนบันทึก:</div>
+                                <div>
+                                    รายการตรวจเช็คสภาพรถ (ผิดปกติ/เปลี่ยน): <span id="summaryRepairChecklistCount" class="font-bold text-amber-600">0</span> รายการ
+                                </div>
+                            </div>
+                            <button type="button" onclick="saveInspectionRecord()" id="btnSaveInspection" class="w-full sm:w-auto px-6 py-3.5 bg-amber-500 hover:bg-amber-600 active:scale-98 text-slate-900 font-bold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 text-base">
+                                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                                <span>บันทึกใบตรวจเช็คและส่งงานซ่อม</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inspection Sign-off & Damage Order -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                        <!-- Sign-off Roles (ตรงตามแบบฟอร์ม Truck Check Sheet: 6 ผู้ลงนาม + เวลาเริ่ม/สิ้นสุด) -->
+                        <div class="space-y-2">
+                            <div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-signature text-amber-500 mr-1"></i>ลงนามช่วงที่ 2 : ตรวจรถ</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ช่างผู้ตรวจสอบ</label>
+                                    <input type="text" id="signInspector" list="dlSignInspector" autocomplete="off" placeholder="ชื่อช่างผู้ตรวจสอบ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้บันทึก</label>
+                                    <input type="text" id="signRecorder" list="dlSignRecorder" autocomplete="off" placeholder="ชื่อผู้บันทึก" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">หัวหน้าทีมช่าง / QC</label>
+                                    <input type="text" id="signTeamLeader" list="dlSignTeamLeader" autocomplete="off" placeholder="ชื่อหัวหน้าทีมช่าง / QC" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">พนักงานขับรถ</label>
+                                    <input type="text" id="signDriver" list="dlSignDriver" autocomplete="off" placeholder="ชื่อพนักงานขับรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ควบคุม</label>
+                                    <input type="text" id="signSupervisor" list="dlSignSupervisor" autocomplete="off" placeholder="ชื่อผู้ควบคุม" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ดูแลรถ</label>
+                                    <input type="text" id="signCustodian" list="dlSignCustodian" autocomplete="off" placeholder="ชื่อผู้ดูแลรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">เวลาเริ่มตรวจ</label>
+                                    <input type="time" id="signTimeStart" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="time" id="signTimeEnd" class="w-full min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                        <button type="button" onclick="setInspectionTimeNow('signTimeEnd')" class="shrink-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-600 whitespace-nowrap" aria-label="ใส่เวลาปัจจุบันเป็นเวลาสิ้นสุดตรวจรถ">เวลาตอนนี้</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Damage / Loss Charge Order (ใบสั่งความเสียหาย/สูญหาย) -->
+                        <div class="bg-red-50/50 border border-red-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-red-900"><i class="fa-solid fa-file-circle-exclamation text-red-600 mr-1"></i>ใบสั่งความเสียหาย / อุปกรณ์สูญหาย (ถ้ามี)</span>
+                                <button type="button" onclick="addDamageClaimRow()" class="px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-300 rounded-lg text-[11px] font-bold">
+                                    <i class="fa-solid fa-plus mr-1"></i>เพิ่มรายการเสียหาย
+                                </button>
+                            </div>
+                            <div id="damageClaimsContainer" class="space-y-1.5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="viewTireTeam" class="hidden space-y-6">
+            <div id="garageInteractiveTireMapInitialHost">
+<div id="stepTireCard" class="relative bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
                     <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
                         <div class="flex items-center space-x-2">
                             <span class="bg-amber-500 text-slate-900 font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
@@ -1589,7 +1731,7 @@ body.auth-ok #authScreen{display:none}
                     </div>
 
                     <!-- Tire Rotation / Swap & Stock Summary (จากฟอร์มเช็คยาง พยัคฆ์ขนส่ง) -->
-                    <div class="mt-4 pt-4 border-t border-slate-200 space-y-2.5">
+                    <div id="legacyTireSwapSigning" class="hidden mt-4 pt-4 border-t border-slate-200 space-y-2.5">
                         <div class="flex items-center justify-between">
                             <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
                                 <i class="fa-solid fa-right-left text-blue-600 mr-1"></i> บันทึกสลับยาง / ถอด-ใส่ยาง & เบิกยาง
@@ -1661,152 +1803,6 @@ body.auth-ok #authScreen{display:none}
                             </div>
                         </div>
 
-                    </div>
-                </div>
-
-
-                <div class="space-y-6">
-                    <!-- Step 4: Repair Checklist -->
-                    <div id="stepChecklistCard" class="relative bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-2 border-b border-slate-100">
-                            <div class="flex items-center space-x-2">
-                                <span class="bg-amber-500 text-slate-900 font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs">4</span>
-                                <h3 class="font-bold text-slate-800 text-base">รายการตรวจเช็คสภาพรถก่อนรับงาน (Truck Check Sheet)</h3>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-xs text-slate-500">กดเลือกสถานะในรายการที่ผิดปกติ หรือ “ตั้งรายการที่เหลือเป็นปกติ”</span>
-                                <button type="button" onclick="setRemainingChecklistNormal()" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold transition shrink-0">
-                                    <i class="fa-solid fa-check-double mr-1"></i>ตั้งรายการที่เหลือเป็นปกติ
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- เลือกประเภทรถตามแบบฟอร์ม เช็ครถ.xlsx (แยกชุดรายการตรวจ 12 ประเภท) -->
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-truck-front text-amber-500 mr-1"></i>ชุดตรวจตามประเภทรถ:</span>
-                                <select id="checklistVehiclePreset" aria-hidden="true" tabindex="-1" class="hidden px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
-                                    <option value="custom">กำหนดหัว/หางเอง (เลือกด้านบน)</option>
-                                    <option value="รถเดี่ยว">รถเดี่ยว</option>
-                                    <option value="รถกระบะ">รถกระบะ</option>
-                                    <option value="รถเดี่ยวเครน">รถติดตั้งเครน</option>
-                                    <option value="รถพ่วง">รถเทลเลอร์ (ชีต รถพ่วง)</option>
-                                    <option value="รถเทลเลอร์">รถเทลเลอร์ (ชีต รถเทลเลอร์)</option>
-                                    <option value="รถพ่วงดั๊ม">รถพ่วงดั๊ม (ชีต รถพ่วงดั๊ม)</option>
-                                    <option value="พ่วง-หัว">รถพ่วงพื้นเรียบ</option>
-                                    <option value="หางพ่วง">รถหางพ่วงพื้นเรียบ</option>
-                                    <option value="พ่วงดั๊ม-หัว">รถพ่วงดั๊ม (ชีต พ่วงดั๊ม-หัว)</option>
-                                    <option value="หางพ่วงดั๊ม">รถหางพ่วงดั๊ม</option>
-                                    <option value="หัวลาก">รถเทลเลอร์หัวลาก</option>
-                                    <option value="หางกึ่งพ่วง">รถหางกึ่งพ่วงคอก</option>
-                                </select>
-                                <span id="checklistPresetHint" class="text-[10px] text-slate-500"></span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-200">
-                                <span class="text-[11px] font-bold text-slate-700"><i class="fa-solid fa-toolbox text-amber-500 mr-1"></i>ชุดอุปกรณ์ประจำรถ:</span>
-                                <select id="equipSetSelect" onchange="onEquipSetChange()" class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
-                                    <option value="auto">อัตโนมัติ (ตามประเภทรถ)</option>
-                                    <option value="single">รถเดี่ยว</option>
-                                    <option value="khok">รถพ่วงคอก</option>
-                                    <option value="flat">รถพ่วงพื้นเรียบ</option>
-                                    <option value="semi">รถเทลเลอร์ (หัวลาก + หางกึ่งพ่วงพื้นเรียบ)</option>
-                                    <option value="dump">รถพ่วงดั๊ม</option>
-                                </select>
-                                <span id="equipSetHint" class="text-[10px] text-slate-500"></span>
-                            </div>
-                        </div>
-
-                        <!-- Checklist set indicator + category pills (สร้างตามประเภทรถ หัว/หาง) -->
-                        <div id="checklistSetInfo" class="text-[11px] text-slate-500 mb-2"></div>
-                        <div id="checklistCategoryPills" class="flex flex-wrap gap-1.5 pb-2 mb-4"></div>
-
-                        <!-- Dynamic Checklist Container -->
-                        <div id="checklistContainer" class="space-y-4">
-                            <!-- Populated by JavaScript -->
-                        </div>
-                    </div>
-
-                    <!-- Additional Notes & Save Button Card -->
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div>
-                            <label class="block text-sm font-bold text-slate-800 mb-1.5">
-                                <i class="fa-solid fa-comment-medical text-amber-500 mr-1"></i> รายละเอียดงานซ่อมเพิ่มเติม / หมายเหตุช่าง
-                            </label>
-                            <textarea id="generalNotes" rows="3" placeholder="ระบุอาการผิดปกติอื่นๆ ที่คนขับแจ้ง หรือรายการอะไหล่ที่ต้องเบิกเพิ่มเติม..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition"></textarea>
-                        </div>
-
-                        <!-- Live Summary Banner before Save -->
-                        <div class="relative bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="text-xs sm:text-sm text-slate-700 space-y-0.5">
-                                <div class="font-bold text-slate-900">สรุปใบงานก่อนบันทึก:</div>
-                                <div>
-                                    รายการตรวจเช็คสภาพรถ (ผิดปกติ/เปลี่ยน): <span id="summaryRepairChecklistCount" class="font-bold text-amber-600">0</span> รายการ |
-                                    ยางที่ต้องซ่อม/เปลี่ยน: <span id="summaryRepairTireCount" class="font-bold text-red-600">0</span> เส้น
-                                </div>
-                            </div>
-                            <button type="button" onclick="saveInspectionRecord()" id="btnSaveInspection" class="w-full sm:w-auto px-6 py-3.5 bg-amber-500 hover:bg-amber-600 active:scale-98 text-slate-900 font-bold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 text-base">
-                                <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
-                                <span>บันทึกใบตรวจเช็คและส่งงานซ่อม</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Inspection Sign-off & Damage Order -->
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <!-- Sign-off Roles (ตรงตามแบบฟอร์ม Truck Check Sheet: 6 ผู้ลงนาม + เวลาเริ่ม/สิ้นสุด) -->
-                        <div class="space-y-2">
-                            <div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-signature text-amber-500 mr-1"></i>ลงนามช่วงที่ 2 : ตรวจรถ</div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">ช่างผู้ตรวจสอบ</label>
-                                    <input type="text" id="signInspector" list="dlSignInspector" autocomplete="off" placeholder="ชื่อช่างผู้ตรวจสอบ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">ผู้บันทึก</label>
-                                    <input type="text" id="signRecorder" list="dlSignRecorder" autocomplete="off" placeholder="ชื่อผู้บันทึก" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">หัวหน้าทีมช่าง / QC</label>
-                                    <input type="text" id="signTeamLeader" list="dlSignTeamLeader" autocomplete="off" placeholder="ชื่อหัวหน้าทีมช่าง / QC" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">พนักงานขับรถ</label>
-                                    <input type="text" id="signDriver" list="dlSignDriver" autocomplete="off" placeholder="ชื่อพนักงานขับรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ควบคุม</label>
-                                    <input type="text" id="signSupervisor" list="dlSignSupervisor" autocomplete="off" placeholder="ชื่อผู้ควบคุม" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">ผู้ดูแลรถ</label>
-                                    <input type="text" id="signCustodian" list="dlSignCustodian" autocomplete="off" placeholder="ชื่อผู้ดูแลรถ" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">เวลาเริ่มตรวจ</label>
-                                    <input type="time" id="signTimeStart" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                </div>
-                                <div>
-                                    <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
-                                    <div class="flex gap-1.5">
-                                        <input type="time" id="signTimeEnd" class="w-full min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
-                                        <button type="button" onclick="setInspectionTimeNow('signTimeEnd')" class="shrink-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-600 whitespace-nowrap" aria-label="ใส่เวลาปัจจุบันเป็นเวลาสิ้นสุดตรวจรถ">เวลาตอนนี้</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Damage / Loss Charge Order (ใบสั่งความเสียหาย/สูญหาย) -->
-                        <div class="bg-red-50/50 border border-red-200 rounded-xl p-3 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-red-900"><i class="fa-solid fa-file-circle-exclamation text-red-600 mr-1"></i>ใบสั่งความเสียหาย / อุปกรณ์สูญหาย (ถ้ามี)</span>
-                                <button type="button" onclick="addDamageClaimRow()" class="px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-300 rounded-lg text-[11px] font-bold">
-                                    <i class="fa-solid fa-plus mr-1"></i>เพิ่มรายการเสียหาย
-                                </button>
-                            </div>
-                            <div id="damageClaimsContainer" class="space-y-1.5"></div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -4396,7 +4392,7 @@ body.auth-ok #authScreen{display:none}
             if (Array.isArray(tire.parts) && tire.parts.length) return true;
             if (Array.isArray(tire.treadHistory) && tire.treadHistory.length) return true;
             if (Number(tire.punctureCount) > 0) return true;
-            return ['serial', 'dot', 'origTread', 'installDate', 'installOdo', 'psi', 'tread', 'brand', 'note']
+            return ['serial', 'dot', 'origTread', 'installDate', 'installOdo', 'psi', 'tread', 'treadMonth', 'brand', 'note']
                 .some(key => String(tire[key] || '').trim() !== '');
         }
 
@@ -4498,7 +4494,7 @@ body.auth-ok #authScreen{display:none}
             if (title) title.textContent = `ผังยาง: ${layoutLabel} (${counts.total} เส้น)`;
             if (summary) summary.textContent = `ล้อ ${counts.head + counts.trailer}${counts.spare ? ` + ยางอะไหล่ ${counts.spare}` : ''}`;
             if (badge) badge.textContent = `${counts.total} เส้น`;
-            if (topBadge) topBadge.textContent = `${counts.total} เส้น`;
+            if (topBadge && !garageTireMapSessionActive) topBadge.textContent = `${counts.total} เส้น`;
         }
 
         function ensureTireStateForPositions(previousState) {
@@ -4621,7 +4617,7 @@ body.auth-ok #authScreen{display:none}
         const KEY_INPUTS = 'garage18w_inputs_v1';
         let inputMemory = lsGet(KEY_INPUTS, {});
         if (!inputMemory || typeof inputMemory !== 'object') inputMemory = {};
-        const INPUT_MEMORY_FIELDS = ['tractorPlate', 'trailerPlate', 'driverName', 'mechanicName', 'refOrderNo', 'tSignInspector', 'tSignRecorder', 'tSignTeamLeader', 'tSignDriver', 'tSignSupervisor', 'tSignCustodian', 'tSignTimeStart', 'tSignTimeEnd', 'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian'];
+        const INPUT_MEMORY_FIELDS = ['tractorPlate', 'trailerPlate', 'driverName', 'mechanicName', 'refOrderNo', 'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian'];
 
         function rememberInput(id, value) {
             const v = String(value || '').trim();
@@ -5126,6 +5122,8 @@ body.auth-ok #authScreen{display:none}
         let currentDamageClaims = [];
         let currentTireMode = '22sp';
         let currentTarp = { head: defaultTarpPanel(), trailer: defaultTarpPanel() };
+        let garageTireMapSessionActive = false;
+        let inspectionTireStateSnapshot = null;
 
         // Read Room Code from URL query string (?room=XXXX) if shared via link
         const urlParams = new URLSearchParams(window.location.search);
@@ -5313,6 +5311,7 @@ body.auth-ok #authScreen{display:none}
         // 3. INTERACTIVE 18-WHEELER TIRE MAP & 3-13 MM TREAD ALERT LOGIC
         // =====================================================
         function renderTireMapUI() {
+            if (!garageTireMapSessionActive) return;
             let countUnchecked = 0;
             let countNormal = 0;
             let countRepair = 0;
@@ -5435,6 +5434,7 @@ body.auth-ok #authScreen{display:none}
                     `;
                 }).join('');
             }
+            syncGarageTireDraftFromMap();
         }
 
         // ประวัติความลึกดอกยางรายเส้น (เก็บค่าที่กรอกครั้งเก่าไว้ ไม่ทับ)
@@ -5450,7 +5450,9 @@ body.auth-ok #authScreen{display:none}
             };
             const tirePos = ALL_TIRE_POSITIONS.find(pos => pos.code === code);
             const isHeadPosition = tirePos ? (tirePos.axle >= 1 && tirePos.axle <= 3) || code === 'SP1' : true;
-            const currentPlate = ((document.getElementById(isHeadPosition ? 'tractorPlate' : 'trailerPlate')?.value || '')).trim();
+            const currentPlate = garageTireMapSessionActive
+                ? String(isHeadPosition ? garageTireDraft.tractorPlate || '' : garageTireDraft.trailerPlate || '').trim()
+                : ((document.getElementById(isHeadPosition ? 'tractorPlate' : 'trailerPlate')?.value || '')).trim();
             if (!currentPlate) return out;
             (inspectionHistory || []).forEach(rec => {
                 const recordPlate = isHeadPosition ? rec.tractorPlate : rec.trailerPlate;
@@ -6180,15 +6182,9 @@ body.auth-ok #authScreen{display:none}
             const checklistIssues = Object.entries(currentChecklistState).filter(([id, c]) =>
                 activeIds.has(id) && (c.status === 'repair' || c.status === 'replace')
             ).length;
-            const tireIssues = TIRE_POSITIONS.filter(pos => {
-                const tire = currentTiresState[pos.code];
-                return tire && (tire.status === 'repair' || tire.status === 'urgent');
-            }).length;
 
             const e1 = document.getElementById('summaryRepairChecklistCount');
-            const e2 = document.getElementById('summaryRepairTireCount');
             if (e1) e1.textContent = checklistIssues;
-            if (e2) e2.textContent = tireIssues;
             updateStepGates();
         }
 
@@ -6198,7 +6194,7 @@ body.auth-ok #authScreen{display:none}
         async function saveInspectionRecord() {
             // ต้องกรอกครบทุกขั้นตอนก่อนบันทึก
             const st = getStepStatus();
-            if (!st.s1 || !st.s2 || !st.s3) { showIncompleteWarning(st); return; }
+            if (!st.s1 || !st.s2) { showIncompleteWarning(st); return; }
 
             const headVehicleType = document.getElementById('headVehicleType')?.value || 'รถเทลเลอร์หัวลาก';
             const trailerVehicleType = document.getElementById('trailerVehicleType')?.value || 'หางกึ่งพ่วง 3 เพลา (12 ล้อ)';
@@ -6240,38 +6236,15 @@ body.auth-ok #authScreen{display:none}
                 timeStart: document.getElementById('signTimeStart')?.value || '',
                 timeEnd: document.getElementById('signTimeEnd')?.value || ''
             };
-            const tireSigners = {
-                inspector: document.getElementById('tSignInspector')?.value.trim() || '',
-                recorder: document.getElementById('tSignRecorder')?.value.trim() || '',
-                teamLeader: document.getElementById('tSignTeamLeader')?.value.trim() || '',
-                driver: document.getElementById('tSignDriver')?.value.trim() || '',
-                supervisor: document.getElementById('tSignSupervisor')?.value.trim() || '',
-                custodian: document.getElementById('tSignCustodian')?.value.trim() || '',
-                timeStart: document.getElementById('tSignTimeStart')?.value || '',
-                timeEnd: document.getElementById('tSignTimeEnd')?.value || ''
-            };
-            const tireStockSummary = {
-                mode: currentTireMode,
-                reqNew: parseInt(document.getElementById('tireReqNew')?.value) || 0,
-                reqSpare: parseInt(document.getElementById('tireReqSpare')?.value) || 0,
-                removedSummary: document.getElementById('tireRemovedSummary')?.value.trim() || ''
-            };
-
-            const savedTires = {};
-            TIRE_POSITIONS.forEach(pos => {
-                const t = currentTiresState[pos.code];
-                if (!hasTireRecordData(t)) return;
-                const isIssue = t.status === 'repair' || t.status === 'urgent';
-                savedTires[pos.code] = {
-                    ...t,
-                    status: t.status || 'unchecked',
-                    actions: Array.isArray(t.actions) ? [...t.actions] : [],
-                    parts: isIssue ? cleanPartsList(t.parts) : [],
-                    treadHistory: Array.isArray(t.treadHistory)
-                        ? t.treadHistory.map(item => ({ ...item }))
-                        : []
-                };
-            });
+            const previousJob = editingJobId
+                ? inspectionHistory.find(item => item.id === editingJobId)
+                : null;
+            const savedTires = previousJob && previousJob.tires ? JSON.parse(JSON.stringify(previousJob.tires)) : {};
+            const savedTireSwaps = previousJob && Array.isArray(previousJob.tireSwaps)
+                ? JSON.parse(JSON.stringify(previousJob.tireSwaps))
+                : [];
+            const tireSigners = previousJob && previousJob.tireSigners ? { ...previousJob.tireSigners } : {};
+            const tireStockSummary = previousJob && previousJob.tireStockSummary ? { ...previousJob.tireStockSummary } : {};
 
             const savedChecklist = {};
             getActiveChecklistItems().forEach(item => {
@@ -6314,7 +6287,7 @@ body.auth-ok #authScreen{display:none}
                     jobStatus: initialJobStatus || 'รอซ่อม/กำลังดำเนินการ',
                     generalNotes,
                     tires: savedTires,
-                    tireSwaps: [...currentTireSwaps],
+                    tireSwaps: savedTireSwaps,
                     tireStockSummary,
                     tarp,
                     tarpStatus,
@@ -6355,7 +6328,7 @@ body.auth-ok #authScreen{display:none}
                     jobStatus: initialJobStatus || 'รอซ่อม/กำลังดำเนินการ',
                     generalNotes,
                     tires: savedTires,
-                    tireSwaps: [...currentTireSwaps],
+                    tireSwaps: savedTireSwaps,
                     tireStockSummary,
                     tarp,
                     tarpStatus,
@@ -6641,6 +6614,7 @@ body.auth-ok #authScreen{display:none}
             let totalTireIssuesCount = 0;
 
             inspectionHistory.forEach(rec => {
+                if (rec.tireOnlyInspection) return;
                 if (rec.jobStatus === 'ซ่อมเสร็จสิ้น') completedCount++;
                 else pendingCount++;
 
@@ -6656,7 +6630,7 @@ body.auth-ok #authScreen{display:none}
             document.getElementById('statTireIssues').textContent = totalTireIssuesCount;
 
             const filtered = inspectionHistory.filter(rec => {
-                const matchStatus = rec.jobStatus !== 'ซ่อมเสร็จสิ้น' && (statusFilter === 'all' || rec.jobStatus === statusFilter);
+                const matchStatus = rec.tireOnlyInspection || (rec.jobStatus !== 'ซ่อมเสร็จสิ้น' && (statusFilter === 'all' || rec.jobStatus === statusFilter));
                 const matchSearch = !searchVal || recordSearchText(rec).includes(searchVal);
                 return matchStatus && matchSearch;
             });
@@ -6678,6 +6652,7 @@ body.auth-ok #authScreen{display:none}
             }
 
             container.innerHTML = excelRef + filtered.map(rec => {
+                if (rec.tireOnlyInspection) return renderTireInspectionHistoryCard(rec);
                 const tireIssues = Object.entries(rec.tires || {}).filter(([_, t]) => t.status === 'repair' || t.status === 'urgent');
                 const tireDataEntries = Object.entries(rec.tires || {}).filter(([, tire]) => hasTireRecordData(tire));
                 const checklistIssues = Object.entries(rec.checklist || {}).filter(([_, c]) => c.status === 'repair' || c.status === 'replace');
@@ -7402,6 +7377,7 @@ body.auth-ok #authScreen{display:none}
             }
 
             const dayRecords = inspectionHistory.filter(rec => {
+                if (rec.tireOnlyInspection) return false;
                 if (showAllDaysInDaily || !selectedDate) return true;
                 return recordSummaryDate(rec) === selectedDate;
             });
@@ -7794,15 +7770,6 @@ body.auth-ok #authScreen{display:none}
             });
         }
 
-        function getTireProgress() {
-            let done = 0;
-            TIRE_POSITIONS.forEach(p => {
-                const s = currentTiresState[p.code];
-                if (s && s.status && s.status !== 'unchecked') done++;
-            });
-            return { done, total: TIRE_POSITIONS.length };
-        }
-
         function getChecklistProgress() {
             const models = getVehicleModels();
             const active = getActiveChecklistItems();
@@ -7823,13 +7790,11 @@ body.auth-ok #authScreen{display:none}
 
         function getStepStatus() {
             const m1 = getStep1Missing();
-            const t = getTireProgress();
             const c = getChecklistProgress();
             return {
                 s1: m1.length === 0,
-                s2: t.done === t.total,
-                s3: c.done === c.total && c.noDetail.length === 0,
-                m1, t, c
+                s2: c.done === c.total && c.noDetail.length === 0,
+                m1, c
             };
         }
 
@@ -7843,9 +7808,6 @@ body.auth-ok #authScreen{display:none}
                     try { first.focus({ preventScroll: true }); } catch (e) {}
                 }
             } else if (!st.s2) {
-                const card = document.getElementById('stepTireCard');
-                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            } else if (!st.s3) {
                 const card = document.getElementById('stepChecklistCard');
                 if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
@@ -7855,10 +7817,9 @@ body.auth-ok #authScreen{display:none}
         function getIncompleteSummary(st) {
             const missing = [];
             if (!st.s1) missing.push(`ขั้นตอนที่ 1 ขาด: ${st.m1.map(m => m.label).join(', ')}`);
-            if (!st.s2) missing.push(`ขั้นตอนที่ 2 ตรวจยางแล้ว ${st.t.done}/${st.t.total} เส้น`);
-            if (!st.s3) {
-                if (st.c.done < st.c.total) missing.push(`ขั้นตอนที่ 3 เช็คลิสต์แล้ว ${st.c.done}/${st.c.total} รายการ`);
-                if (st.c.noDetail.length) missing.push(`ขั้นตอนที่ 3 ยังไม่ระบุอะไหล่/หมายเหตุ: ${st.c.noDetail.map(i => i.name).join(', ')}`);
+            if (!st.s2) {
+                if (st.c.done < st.c.total) missing.push(`ขั้นตอนที่ 2 เช็คลิสต์แล้ว ${st.c.done}/${st.c.total} รายการ`);
+                if (st.c.noDetail.length) missing.push(`ขั้นตอนที่ 2 ยังไม่ระบุอะไหล่/หมายเหตุ: ${st.c.noDetail.map(i => i.name).join(', ')}`);
             }
             return missing;
         }
@@ -7877,8 +7838,7 @@ body.auth-ok #authScreen{display:none}
             if (!el) return;
             const steps = [
                 { n: 1, label: 'ข้อมูลรถ', done: st.s1, detail: st.s1 ? 'ครบแล้ว' : `ขาด ${st.m1.length} ช่อง` },
-                { n: 2, label: 'ตรวจยาง', done: st.s2, detail: `${st.t.done}/${st.t.total} เส้น` },
-                { n: 3, label: 'เช็คลิสต์ซ่อม', done: st.s3, detail: `${st.c.done}/${st.c.total} รายการ` }
+                { n: 2, label: 'เช็คลิสต์สภาพรถ', done: st.s2, detail: `${st.c.done}/${st.c.total} รายการ` }
             ];
             const activeIdx = steps.findIndex(s => !s.done);
             el.innerHTML = steps.map((s, i) => {
@@ -7936,10 +7896,9 @@ body.auth-ok #authScreen{display:none}
         // =====================================================
         // 11.6 AUTOSAVE DRAFT (บันทึกการกรองแบบเรียลไทม์ทุกครั้งที่พิมพ์/กด)
         // =====================================================
-        const FORM_FIELD_IDS = ['headVehicleType', 'trailerVehicleType', 'equipSetSelect', 'tractorBrand', 'trailerBrand', 'checkPurpose', 'refOrderNo', 'tractorPlate', 'trailerPlate', 'odometer', 'driverName', 'mechanicName', 'inspectDateTime', 'repairDurationValue', 'repairDurationUnit', 'estimatedCompletionDate', 'initialJobStatus', 'generalNotes', 'tSignInspector', 'tSignRecorder', 'tSignTeamLeader', 'tSignDriver', 'tSignSupervisor', 'tSignCustodian', 'tSignTimeStart', 'tSignTimeEnd', 'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian', 'signTimeStart', 'signTimeEnd', 'tireReqNew', 'tireReqSpare', 'tireRemovedSummary'];
+        const FORM_FIELD_IDS = ['headVehicleType', 'trailerVehicleType', 'equipSetSelect', 'tractorBrand', 'trailerBrand', 'checkPurpose', 'refOrderNo', 'tractorPlate', 'trailerPlate', 'odometer', 'driverName', 'mechanicName', 'inspectDateTime', 'repairDurationValue', 'repairDurationUnit', 'estimatedCompletionDate', 'initialJobStatus', 'generalNotes', 'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian', 'signTimeStart', 'signTimeEnd'];
         const PRIOR_INSPECTION_FILL_FIELD_IDS = [
             'tractorPlate', 'trailerPlate', 'tractorBrand', 'trailerBrand', 'driverName', 'mechanicName',
-            'tSignInspector', 'tSignRecorder', 'tSignTeamLeader', 'tSignDriver', 'tSignSupervisor', 'tSignCustodian',
             'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian'
         ];
         let priorInspectionUserEditedFields = new Set();
@@ -8028,11 +7987,10 @@ body.auth-ok #authScreen{display:none}
         }
 
         function hasCurrentInspectionDetailsForPriorLayout() {
-            const hasTireDetails = Object.values(currentTiresState || {}).some(hasTireRecordData);
             const hasChecklistDetails = Object.values(currentChecklistState || {}).some(item => item && (
                 item.status !== 'unchecked' || String(item.note || '').trim() || (Array.isArray(item.parts) && item.parts.length)
             ));
-            return hasTireDetails || hasChecklistDetails;
+            return hasChecklistDetails;
         }
 
         function fillPriorInspectionFormField(id, sourceValue, defaultValue) {
@@ -8378,30 +8336,21 @@ body.auth-ok #authScreen{display:none}
             fill('mechanicName', record.mechanicName);
 
             const signers = record.signers || {};
-            const tireSigners = record.tireSigners || {};
             [
                 ['signInspector', signers.inspector || record.mechanicName],
                 ['signRecorder', signers.recorder],
                 ['signTeamLeader', signers.teamLeader || signers.approver],
                 ['signDriver', signers.driver || record.driverName],
                 ['signSupervisor', signers.supervisor],
-                ['signCustodian', signers.custodian || signers.inflator],
-                ['tSignInspector', tireSigners.inspector || signers.inspector || record.mechanicName],
-                ['tSignRecorder', tireSigners.recorder || signers.recorder],
-                ['tSignTeamLeader', tireSigners.teamLeader || signers.teamLeader || signers.approver],
-                ['tSignDriver', tireSigners.driver || signers.driver || record.driverName],
-                ['tSignSupervisor', tireSigners.supervisor || signers.supervisor],
-                ['tSignCustodian', tireSigners.custodian || signers.custodian || signers.inflator]
+                ['signCustodian', signers.custodian || signers.inflator]
             ].forEach(([id, value]) => fill(id, value));
 
-            const importedTireCount = mergePriorInspectionTireStates(record);
-            renderTireMapUI();
             updatePreSaveSummary();
             onFormFieldChange();
             saveDraftNow();
             updateDatalists();
             dismissPriorInspectionNotice();
-            showToast(`ดึงข้อมูลจากใบงาน ${record.id} แล้ว: ส่วนที่ 1 และข้อมูลยาง ${importedTireCount} เส้น (ค่าที่กรอกไว้ไม่ถูกทับ)`);
+            showToast(`ดึงข้อมูลจากใบงาน ${record.id} แล้ว (ค่าที่กรอกไว้ไม่ถูกทับ)`);
         }
 
         function collectFormFields() {
@@ -8416,15 +8365,17 @@ body.auth-ok #authScreen{display:none}
         function formHasData() {
             const f = collectFormFields();
             if (['tractorPlate', 'trailerPlate', 'odometer', 'mechanicName', 'generalNotes'].some(k => (f[k] || '').trim() !== '')) return true;
-            return Object.values(currentTiresState).some(hasTireRecordData)
-                || Object.values(currentChecklistState).some(c => c.status !== 'unchecked');
+            return Object.values(currentChecklistState).some(c => c.status !== 'unchecked');
         }
 
         function saveDraftNow() {
             clearTimeout(draftTimer);
+            if (garageTireMapSessionActive) {
+                syncGarageTireDraftFromMap();
+                return;
+            }
             const ok = lsSet(KEY_DRAFT, {
                 fields: collectFormFields(),
-                tires: currentTiresState,
                 checklist: currentChecklistState,
                 tarp: currentTarp,
                 tireSwaps: currentTireSwaps,
@@ -8444,6 +8395,7 @@ body.auth-ok #authScreen{display:none}
         }
 
         function saveDraftDebounced() {
+            if (garageTireMapSessionActive) return;
             clearTimeout(draftTimer);
             draftTimer = setTimeout(saveDraftNow, 250);
         }
@@ -8460,7 +8412,6 @@ body.auth-ok #authScreen{display:none}
             if (!d || !d.fields) return false;
             const f = d.fields;
             const meaningful = ['tractorPlate', 'trailerPlate', 'odometer', 'mechanicName', 'generalNotes'].some(k => (f[k] || '').trim() !== '')
-                || Object.values(d.tires || {}).some(hasTireRecordData)
                 || Object.values(d.checklist || {}).some(c => c && c.status && c.status !== 'unchecked');
             if (!meaningful) return false;
 
@@ -8479,10 +8430,6 @@ body.auth-ok #authScreen{display:none}
             Object.keys(f).forEach(id => {
                 const el = document.getElementById(id);
                 if (el && f[id] !== undefined && f[id] !== '') el.value = f[id];
-            });
-            ALL_TIRE_POSITIONS.forEach(pos => {
-                const t = d.tires && d.tires[pos.code];
-                if (t) currentTiresState[pos.code] = Object.assign({ status: 'unchecked', actions: [], psi: '', tread: '', brand: '', note: '', parts: [], partsEdited: false }, t);
             });
             ensureChecklistState();
             CHECKLIST_ITEMS.forEach(item => {
@@ -9043,13 +8990,20 @@ body.auth-ok #authScreen{display:none}
         }
 
         function recordSearchText(rec) {
-            const parts = [rec.id, rec.tractorPlate, rec.trailerPlate, rec.driverName, rec.mechanicName, rec.generalNotes, rec.jobStatus, rec.odometer];
+            const parts = [rec.id, rec.tractorPlate, rec.trailerPlate, rec.driverName, rec.mechanicName, rec.generalNotes, rec.jobStatus, rec.odometer,
+                rec.refOrderNo, rec.checkDate, rec.timeStart, rec.timeEnd, rec.inspectionType];
+            Object.values(rec.tireSigners || {}).forEach(value => parts.push(value));
+            (rec.tireSwaps || []).forEach(swap => parts.push(
+                swap.oldPos, swap.newPos, swap.plugCondition, swap.actionCmd,
+                swap.removedSerial, swap.installedSerial, swap.setValue, swap.lineSummary
+            ));
             Object.entries(rec.checklist || {}).forEach(([id, c]) => {
                 const def = getChecklistDef(id);
                 parts.push(def ? def.name : id, c.note, partsText(c.parts));
             });
             Object.entries(rec.tires || {}).forEach(([code, t]) => {
-                parts.push(code, t.brand, t.note, (t.actions || []).join(' '), partsText(t.parts));
+                parts.push(code, t.brand, t.serial, t.tireType, t.dot, t.condition, t.note, t.tread, t.priorTread,
+                    t.treadMonth, t.installDate, t.installOdo, t.usedKm, t.usedDays, (t.actions || []).join(' '), partsText(t.parts));
             });
             return parts.filter(Boolean).join(' ').toLowerCase();
         }
@@ -9059,9 +9013,10 @@ body.auth-ok #authScreen{display:none}
         // =====================================================
         function getDashRecords() {
             const period = document.getElementById('dashPeriod')?.value || 'all';
-            if (period === 'all') return inspectionHistory;
+            if (period === 'all') return inspectionHistory.filter(record => !record.tireOnlyInspection);
             const since = Date.now() - parseInt(period) * 86400000;
             return inspectionHistory.filter(r => {
+                if (r.tireOnlyInspection) return false;
                 const t = new Date(r.inspectDateTime || '').getTime() || r.createdAt || 0;
                 return t >= since;
             });
@@ -9457,8 +9412,8 @@ body.auth-ok #authScreen{display:none}
             const prevD = new Date(y, m - 2, 1);
             const prevMonth = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}`;
 
-            const recs = inspectionHistory.filter(r => recordSummaryDate(r).slice(0, 7) === month);
-            const prevRecs = inspectionHistory.filter(r => recordSummaryDate(r).slice(0, 7) === prevMonth);
+            const recs = inspectionHistory.filter(r => !r.tireOnlyInspection && recordSummaryDate(r).slice(0, 7) === month);
+            const prevRecs = inspectionHistory.filter(r => !r.tireOnlyInspection && recordSummaryDate(r).slice(0, 7) === prevMonth);
             const st = monthStats(recs);
             const prev = monthStats(prevRecs);
 
@@ -10338,12 +10293,879 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
             updateInspectionHistoryBadge();
         });
 
+        const GARAGE_TIRE_DRAFT_KEY = 'garage18w_tire_inspection_draft_v2';
+        function createGarageTireDraft() {
+            return {
+                tractorPlate: '',
+                trailerPlate: '',
+                driverName: '',
+                refOrderNo: '',
+                checkDate: localDateStr(Date.now()),
+                odometer: '',
+                headVehicleType: document.getElementById('headVehicleType')?.value || 'รถเทลเลอร์หัวลาก',
+                trailerVehicleType: document.getElementById('trailerVehicleType')?.value || 'หางกึ่งพ่วง 3 เพลา (12 ล้อ)',
+                timeStart: getLocalTimeHHMM(),
+                timeEnd: '',
+                tires: {},
+                swaps: [],
+                signers: {}
+            };
+        }
+        let garageTireDraft = Object.assign(createGarageTireDraft(), lsGet(GARAGE_TIRE_DRAFT_KEY, {}) || {});
+        if (!garageTireDraft.tires || typeof garageTireDraft.tires !== 'object') garageTireDraft.tires = {};
+        if (!Array.isArray(garageTireDraft.swaps)) garageTireDraft.swaps = [];
+        if (!garageTireDraft.signers || typeof garageTireDraft.signers !== 'object') garageTireDraft.signers = {};
+        if (!garageTireDraft.checkDate) garageTireDraft.checkDate = localDateStr(Date.now());
+        if (!garageTireDraft.timeStart) garageTireDraft.timeStart = getLocalTimeHHMM();
+
+        function beginGarageTireMapSession() {
+            if (garageTireMapSessionActive) return;
+            const hasDraftData = !!(garageTireDraft.tractorPlate || garageTireDraft.trailerPlate ||
+                garageTireDraft.driverName || garageTireDraft.refOrderNo || garageTireDraft.odometer ||
+                garageTireDraft.swaps.length || Object.values(garageTireDraft.tires).some(hasTireRecordData) ||
+                Object.values(garageTireDraft.signers).some(value => String(value || '').trim()));
+            if (!hasDraftData) garageTireDraft.timeStart = getLocalTimeHHMM();
+            if (!garageTireDraft.timeStart) garageTireDraft.timeStart = getLocalTimeHHMM();
+            inspectionTireStateSnapshot = {
+                tires: currentTiresState,
+                swaps: currentTireSwaps,
+                mode: currentTireMode
+            };
+            garageTireMapSessionActive = true;
+            currentTiresState = JSON.parse(JSON.stringify(garageTireDraft.tires || {}));
+            currentTireSwaps = [];
+            currentTireMode = getTireModeForTypes(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType);
+            TIRE_POSITIONS = getTirePositionsForMode(currentTireMode);
+            currentTiresState = ensureTireStateForPositions(currentTiresState);
+            renderTireMapUI();
+            updateTireLayoutSummary();
+        }
+
+        function syncGarageTireDraftFromMap() {
+            if (!garageTireMapSessionActive || !garageTireDraft) return;
+            Object.entries(currentTiresState || {}).forEach(([code, state]) => {
+                const current = garageTireDraft.tires[code] || {};
+                garageTireDraft.tires[code] = {
+                    ...current,
+                    ...state,
+                    priorTread: current.priorTread || state.origTread || ''
+                };
+                const tire = garageTireDraft.tires[code];
+                ['serial', 'brand', 'tread', 'priorTread', 'dot', 'tireType', 'treadMonth', 'condition', 'installDate', 'installOdo', 'psi', 'note'].forEach(field => {
+                    const input = document.querySelector(`[data-garage-tire-field="${code}:${field}"]`);
+                    if (input && input.value !== String(tire[field] || '')) input.value = tire[field] || '';
+                });
+                const status = document.getElementById('garageTireStatus_' + code);
+                if (status) status.value = tire.status || 'unchecked';
+            });
+            saveGarageTireDraft();
+            renderGarageTireUsage();
+        }
+
+        function endGarageTireMapSession() {
+            if (!garageTireMapSessionActive) return;
+            syncGarageTireDraftFromMap();
+            garageTireMapSessionActive = false;
+            if (inspectionTireStateSnapshot) {
+                currentTiresState = inspectionTireStateSnapshot.tires;
+                currentTireSwaps = inspectionTireStateSnapshot.swaps;
+                currentTireMode = inspectionTireStateSnapshot.mode;
+                TIRE_POSITIONS = getTirePositionsForMode(currentTireMode);
+            }
+            inspectionTireStateSnapshot = null;
+            updateTireLayoutSummary();
+        }
+
+        function saveGarageTireDraft() {
+            if (!lsSet(GARAGE_TIRE_DRAFT_KEY, garageTireDraft)) {
+                showToast('บันทึกร่างตรวจเช็กยางในเครื่องไม่สำเร็จ', true);
+                return false;
+            }
+            return true;
+        }
+
+        function garageTirePositions() {
+            return getTirePositionsForMode(getTireModeForTypes(
+                garageTireDraft.headVehicleType,
+                garageTireDraft.trailerVehicleType
+            ));
+        }
+
+        // วันที่ของบันทึก (ใช้แสดงในแถบแจ้งพบประวัติรอบก่อน) — เดิมถูกเรียกใช้แต่ไม่เคยประกาศ ทำให้ผังยางไม่อัปเดต
+        function recordDateStr(record) {
+            const raw = String((record && (record.checkDate || record.inspectDateTime)) || '').slice(0, 10);
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+            if (m) return `${m[3]}/${m[2]}/${Number(m[1]) + 543}`;
+            const ts = Number(record && (record.updatedAt || record.createdAt)) || 0;
+            if (ts) { const d = new Date(ts); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear() + 543}`; }
+            return '-';
+        }
+
+        function garageTireRecordTime(record) {
+            const parsed = Date.parse(record.checkDate || record.inspectDateTime || '');
+            if (Number.isFinite(parsed)) return parsed;
+            return Number(record.updatedAt || record.createdAt || 0) || 0;
+        }
+
+        function findGarageTirePriorRecord() {
+            const plates = [garageTireDraft.tractorPlate, garageTireDraft.trailerPlate]
+                .map(value => String(value || '').trim().toUpperCase())
+                .filter(Boolean);
+            if (!plates.length) return null;
+            const recordsById = new Map();
+            const localRecords = lsGet(KEY_HISTORY, []);
+            (Array.isArray(localRecords) ? localRecords : []).forEach(record => {
+                if (record && record.id) recordsById.set(record.id, record);
+            });
+            (inspectionHistory || []).forEach(record => {
+                if (record && record.id) recordsById.set(record.id, record);
+            });
+            return [...recordsById.values()]
+                .filter(record => {
+                    if (!record || !record.tires) return false;
+                    const recordPlates = [record.tractorPlate, record.trailerPlate]
+                        .map(value => String(value || '').trim().toUpperCase());
+                    return plates.some(plate => recordPlates.includes(plate));
+                })
+                .sort((a, b) => garageTireRecordTime(b) - garageTireRecordTime(a))[0] || null;
+        }
+
+        function findLatestGarageTireRecord() {
+            const recordsById = new Map();
+            const localRecords = lsGet(KEY_HISTORY, []);
+            (Array.isArray(localRecords) ? localRecords : []).forEach(record => {
+                if (record && record.id && record.recordType === 'tireInspection') recordsById.set(record.id, record);
+            });
+            (inspectionHistory || []).forEach(record => {
+                if (record && record.id && record.recordType === 'tireInspection') recordsById.set(record.id, record);
+            });
+            return [...recordsById.values()]
+                .sort((a, b) => garageTireRecordTime(b) - garageTireRecordTime(a))[0] || null;
+        }
+
+        function pullLatestGarageTirePrior() {
+            const record = findLatestGarageTireRecord();
+            if (!record) {
+                showToast('ไม่พบประวัติตรวจเช็กยางในระบบ', true);
+                return;
+            }
+            applyGarageTirePriorRecord(record, { force: true });
+            showToast(`ดึงข้อมูลยางจากประวัติล่าสุด ${record.id || ''} (วันที่ ${record.checkDate || record.inspectDateTime || '-'})`);
+        }
+
+        function prefillGarageTirePreviousReadings(record) {
+            if (!record || !record.tires) return;
+            garageTirePositions().forEach(position => {
+                const current = garageTireDraft.tires[position.code] || (garageTireDraft.tires[position.code] = {});
+                if (String(current.priorTread || '').trim()) return;
+                const previous = record.tires[position.code];
+                if (!previous) return;
+                const reading = previous.tread !== '' && previous.tread !== undefined
+                    ? previous.tread
+                    : previous.priorTread;
+                if (reading !== '' && reading !== undefined && reading !== null) current.priorTread = String(reading);
+            });
+        }
+
+        function updateGarageTirePriorNotice() {
+            const notice = document.getElementById('garageTirePriorNotice');
+            if (!notice) return;
+            const plateRecord = findGarageTirePriorRecord();
+            const latestRecord = findLatestGarageTireRecord();
+            prefillGarageTirePreviousReadings(plateRecord);
+            garageTirePositions().forEach(position => {
+                const input = document.querySelector(`[data-garage-tire-field="${position.code}:priorTread"]`);
+                const tire = garageTireDraft.tires[position.code] || {};
+                if (input && !input.value && tire.priorTread) input.value = tire.priorTread;
+            });
+            let html = '';
+            if (plateRecord) {
+                html += `<div class="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 mb-2">
+                    พบข้อมูลยางรอบก่อนตามทะเบียน ${esc(recordDateStr(plateRecord))} · ${esc(plateRecord.id || '-')}
+                    <button type="button" onclick="pullGarageTirePrior()" class="ml-2 rounded-lg bg-blue-700 px-3 py-2 text-white font-bold text-xs">ดึงข้อมูลทะเบียนและยาง</button>
+                   </div>`;
+            }
+            if (latestRecord && (!plateRecord || latestRecord.id !== plateRecord.id)) {
+                html += `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    ประวัติตรวจยางล่าสุดในระบบ ${esc(recordDateStr(latestRecord))} · ${esc(latestRecord.tractorPlate || '-')}${latestRecord.trailerPlate ? ' / ' + esc(latestRecord.trailerPlate) : ''}
+                    <button type="button" onclick="pullLatestGarageTirePrior()" class="ml-2 rounded-lg bg-amber-600 px-3 py-2 text-white font-bold text-xs">ดึงจากประวัติล่าสุด</button>
+                   </div>`;
+            }
+            if (!html) {
+                html = '<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">กรอกทะเบียนรถเพื่อค้นหาข้อมูลยางรอบก่อน หรือดึงจากประวัติตรวจยางล่าสุด</div>';
+            }
+            notice.innerHTML = html;
+            saveGarageTireDraft();
+        }
+
+        function updateGarageTireMeta(field, value) {
+            garageTireDraft[field] = value;
+            if (field === 'checkDate') {
+                Object.values(garageTireDraft.tires).forEach(tire => {
+                    if (tire && !tire.treadMonth) tire.treadMonth = String(value || '').slice(0, 7);
+                });
+            }
+            saveGarageTireDraft();
+            if (field === 'tractorPlate' || field === 'trailerPlate') {
+                if (!garageTireAutoApplyPrior()) updateGarageTirePriorNotice();
+            }
+            if (field === 'odometer' || field === 'checkDate') renderGarageTireUsage();
+        }
+
+        function updateGarageTireLayout(layoutKey) {
+            if (layoutKey === '__custom') return;
+            const preset = CHECKLIST_VEHICLE_PRESETS.find(item => item.key === layoutKey);
+            if (!preset) {
+                showToast('ไม่พบผังยางที่เลือก', true);
+                return;
+            }
+            garageTireDraft.headVehicleType = preset.head;
+            garageTireDraft.trailerVehicleType = preset.trailer;
+            prefillGarageTirePreviousReadings(findGarageTirePriorRecord());
+            saveGarageTireDraft();
+            if (garageTireMapSessionActive) {
+                currentTireMode = getTireModeForTypes(preset.head, preset.trailer);
+                changeTireConfigMode(currentTireMode);
+            }
+            renderGarageTireInspection();
+        }
+
+        function updateGarageTireField(code, field, value) {
+            const tire = garageTireDraft.tires[code] || (garageTireDraft.tires[code] = {});
+            tire[field] = String(value == null ? '' : value);
+            if (field === 'tread' && tire.tread !== '') {
+                const level = getTreadLevel(tire.tread, code);
+                if (level !== 'none') tire.status = level;
+            }
+            saveGarageTireDraft();
+            if (field === 'tread' || field === 'status') updateGarageTireStatus(code);
+            if (field === 'installDate' || field === 'installOdo') renderGarageTireUsage(code);
+            if (garageTireMapSessionActive) {
+                const state = currentTiresState[code] || (currentTiresState[code] = {});
+                state[field] = field === 'priorTread' ? value : String(value == null ? '' : value);
+                if (field === 'tread' && value !== '') {
+                    const level = getTreadLevel(value, code);
+                    if (level !== 'none') state.status = level;
+                }
+                renderTireMapUI();
+            }
+        }
+
+        function setGarageTireEndTimeNow() {
+            const time = getLocalTimeHHMM();
+            garageTireDraft.timeEnd = time;
+            saveGarageTireDraft();
+            const input = document.getElementById('garageTireTimeEnd');
+            if (input) input.value = time;
+        }
+
+        function garageTireUsage(tire) {
+            const currentOdoText = String(garageTireDraft.odometer == null ? '' : garageTireDraft.odometer).trim();
+            const installedOdoText = String(tire && tire.installOdo != null ? tire.installOdo : '').trim();
+            const currentOdo = Number(currentOdoText);
+            const installedOdo = Number(installedOdoText);
+            const usedKm = currentOdoText !== '' && installedOdoText !== '' && Number.isFinite(currentOdo) && Number.isFinite(installedOdo) && currentOdo >= installedOdo
+                ? currentOdo - installedOdo
+                : null;
+            const checkedDate = garageTireDraft.checkDate ? new Date(garageTireDraft.checkDate + 'T12:00:00') : null;
+            const installedDate = tire && tire.installDate ? new Date(tire.installDate + 'T12:00:00') : null;
+            const usedDays = checkedDate && installedDate && Number.isFinite(checkedDate.getTime())
+                && Number.isFinite(installedDate.getTime()) && checkedDate >= installedDate
+                ? Math.floor((checkedDate - installedDate) / 86400000)
+                : null;
+            return { usedKm, usedDays };
+        }
+
+        function renderGarageTireUsage(code) {
+            const positions = code ? garageTirePositions().filter(position => position.code === code) : garageTirePositions();
+            positions.forEach(position => {
+                const tire = garageTireDraft.tires[position.code] || {};
+                const usage = garageTireUsage(tire);
+                const km = document.querySelector(`[data-tire-used-km="${position.code}"]`);
+                const days = document.querySelector(`[data-tire-used-days="${position.code}"]`);
+                if (km) km.textContent = usage.usedKm === null ? '-' : usage.usedKm.toLocaleString();
+                if (days) days.textContent = usage.usedDays === null ? '-' : usage.usedDays.toLocaleString();
+            });
+        }
+
+        function updateGarageTireStatus(code) {
+            const tire = garageTireDraft.tires[code] || {};
+            const status = tire.status || 'unchecked';
+            const control = document.getElementById('garageTireStatus_' + code);
+            if (control) control.value = status;
+        }
+
+        // ===== ดึงข้อมูลยางรอบก่อน: ผังยาง + ข้อมูลรายล้อ -> ผังปัจจุบัน =====
+        let garageTireAutoPulledId = '';
+        let garageTireAutoPulledSnapshot = '';
+
+        function garageTireBlank(value) {
+            if (value === null || value === undefined) return true;
+            if (Array.isArray(value)) return value.length === 0;
+            return String(value).trim() === '';
+        }
+
+        // ลายเซ็นข้อมูลรายล้อที่ผู้ใช้เห็น/แก้ได้ — ใช้เทียบว่าหลังดึงรอบก่อนแล้วผู้ใช้แก้เองหรือยัง
+        function garageTireSignature() {
+            const fields = ['status', 'tread', 'psi', 'condition', 'note', 'serial', 'brand', 'dot', 'tireType', 'installDate', 'installOdo', 'actions', 'parts'];
+            const out = {};
+            Object.keys(garageTireDraft.tires || {}).sort().forEach(code => {
+                const tire = garageTireDraft.tires[code] || {};
+                const row = {};
+                fields.forEach(field => {
+                    const value = tire[field];
+                    if (field === 'status' && (!value || value === 'unchecked')) return;
+                    if (!garageTireBlank(value)) row[field] = value;
+                });
+                if (Object.keys(row).length) out[code] = row;
+            });
+            return JSON.stringify(out);
+        }
+
+        function garageTireCleanState() {
+            return { status: 'unchecked', actions: [], psi: '', tread: '', brand: '', note: '', parts: [], partsEdited: false };
+        }
+
+        function garageTireRerenderKeepFocus() {
+            const view = document.getElementById('viewTireTeam');
+            const active = document.activeElement;
+            let sig = null, selStart = null, selEnd = null;
+            if (view && active && view.contains(active) && active.getAttribute) {
+                sig = active.getAttribute('oninput') || active.getAttribute('onchange');
+                try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch (e) {}
+            }
+            renderGarageTireInspection();
+            if (sig && view) {
+                const next = [...view.querySelectorAll('input,select')]
+                    .find(el => (el.getAttribute('oninput') || el.getAttribute('onchange')) === sig);
+                if (next) {
+                    next.focus();
+                    try { if (selStart !== null) next.setSelectionRange(selStart, selEnd); } catch (e) {}
+                }
+            }
+        }
+
+        // opts.force = true: เขียนทับข้อมูลรายล้อด้วยรอบก่อน (กดปุ่ม) / false: เติมเฉพาะช่องที่ยังว่าง
+        // opts.fillMeta = true: เติมทะเบียน/คนขับ/ใบสั่งขาย/ไมล์จากรอบก่อนด้วย (กดปุ่ม)
+        function applyGarageTirePriorRecord(record, opts) {
+            opts = opts || {};
+            const force = !!opts.force;
+            if (!record) return;
+            if (opts.fillMeta !== false && force) {
+                if (record.tractorPlate && record.tractorPlate !== '-') garageTireDraft.tractorPlate = record.tractorPlate;
+                if (record.trailerPlate && record.trailerPlate !== '-') garageTireDraft.trailerPlate = record.trailerPlate;
+                if (record.driverName && record.driverName !== '-') garageTireDraft.driverName = record.driverName;
+                if (record.refOrderNo && record.refOrderNo !== '-') garageTireDraft.refOrderNo = record.refOrderNo;
+                if (record.odometer && record.odometer !== '-') garageTireDraft.odometer = record.odometer;
+            }
+            // ประเภทรถ / ผังยางเดิม
+            const prevHead = garageTireDraft.headVehicleType;
+            const prevTrailer = garageTireDraft.trailerVehicleType;
+            if (record.headVehicleType) garageTireDraft.headVehicleType = record.headVehicleType;
+            if (record.trailerVehicleType) garageTireDraft.trailerVehicleType = record.trailerVehicleType;
+            const layoutChanged = prevHead !== garageTireDraft.headVehicleType || prevTrailer !== garageTireDraft.trailerVehicleType;
+
+            // ข้อมูลรายล้อ
+            const scalarFields = ['tread', 'psi', 'condition', 'note', 'serial', 'brand', 'dot', 'tireType', 'installDate', 'installOdo', 'treadMonth', 'origTread', 'punctureCount'];
+            const clone = value => JSON.parse(JSON.stringify(value));
+            garageTirePositions().forEach(position => {
+                const prior = record.tires && record.tires[position.code];
+                let current = garageTireDraft.tires[position.code] || {};
+                if (force) current = garageTireCleanState();
+                if (prior) {
+                    const reading = !garageTireBlank(prior.tread) ? prior.tread : prior.priorTread;
+                    if (!garageTireBlank(reading) && (force || garageTireBlank(current.priorTread))) current.priorTread = String(reading);
+                    scalarFields.forEach(field => {
+                        if (!garageTireBlank(prior[field]) && (force || garageTireBlank(current[field]))) current[field] = String(prior[field]);
+                    });
+                    ['actions', 'parts'].forEach(field => {
+                        if (Array.isArray(prior[field]) && prior[field].length && (force || garageTireBlank(current[field]))) {
+                            current[field] = clone(prior[field]);
+                        }
+                    });
+                    if (prior.partsEdited && (force || !current.partsEdited)) current.partsEdited = true;
+                    // สถานะล้อ: ใช้สถานะเดิม ถ้าไม่มีให้คำนวณจากความลึกดอกยาง
+                    let status = prior.status && prior.status !== 'unchecked' ? prior.status : 'unchecked';
+                    if (status === 'unchecked' && !garageTireBlank(prior.tread)) {
+                        const level = getTreadLevel(prior.tread, position.code);
+                        if (level !== 'none') status = level;
+                    }
+                    if (status !== 'unchecked' && (force || garageTireBlank(current.status) || current.status === 'unchecked')) {
+                        current.status = status;
+                    }
+                }
+                if (!current.status) current.status = 'unchecked';
+                garageTireDraft.tires[position.code] = current;
+            });
+            const signers = record.tireSigners || {};
+            Object.keys(signers).forEach(role => {
+                if (!garageTireDraft.signers[role] && signers[role]) garageTireDraft.signers[role] = signers[role];
+            });
+            saveGarageTireDraft();
+
+            // ซิงก์เข้าผังยางที่แสดงอยู่ แล้ววาดสีสถานะ/ตัวนับ/กล่องสรุปใหม่
+            if (garageTireMapSessionActive) {
+                Object.entries(garageTireDraft.tires || {}).forEach(([code, state]) => {
+                    currentTiresState[code] = Object.assign({}, currentTiresState[code] || {}, clone(state));
+                });
+                const mode = getTireModeForTypes(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType);
+                if (layoutChanged || mode !== currentTireMode) changeTireConfigMode(mode);
+                else renderTireMapUI();
+            }
+            garageTireAutoPulledId = record.id || '';
+            garageTireRerenderKeepFocus();
+            garageTireAutoPulledSnapshot = garageTireSignature();
+        }
+
+        // เรียกเมื่อกรอก/เลือกทะเบียน: ถ้าพบประวัติรอบก่อนของทะเบียนนั้นให้เติมผังยางอัตโนมัติ
+        function garageTireAutoApplyPrior() {
+            const hasPlate = !!(String(garageTireDraft.tractorPlate || '').trim() || String(garageTireDraft.trailerPlate || '').trim());
+            if (!hasPlate) { garageTireAutoPulledId = ''; return false; }
+            const record = findGarageTirePriorRecord();
+            if (!record || !record.id || record.id === garageTireAutoPulledId) return false;
+            // ถ้าผู้ใช้ยังไม่ได้แก้ข้อมูลล้อหลังดึงครั้งก่อน ให้แทนที่ด้วยรอบของทะเบียนใหม่ได้เลย
+            const untouched = garageTireSignature() === '{}' || garageTireSignature() === garageTireAutoPulledSnapshot;
+            applyGarageTirePriorRecord(record, { force: untouched, fillMeta: false });
+            showToast(`พบประวัติยางรอบก่อน ${record.id} — เติมผังยางและข้อมูลแต่ละล้อให้แล้ว (วันที่ ${record.checkDate || record.inspectDateTime || '-'})`);
+            return true;
+        }
+
+        function pullGarageTirePrior() {
+            const record = findGarageTirePriorRecord();
+            if (!record) {
+                showToast('ไม่พบข้อมูลยางรอบก่อนของทะเบียนนี้', true);
+                return;
+            }
+            const hasEdits = garageTireSignature() !== '{}' && garageTireSignature() !== garageTireAutoPulledSnapshot;
+            if (hasEdits && !confirm('ข้อมูลยางที่กรอกไว้ในหน้านี้จะถูกแทนที่ด้วยข้อมูลรอบก่อน ต้องการดำเนินการต่อหรือไม่?')) return;
+            applyGarageTirePriorRecord(record, { force: true });
+            showToast(`ดึงทะเบียนและข้อมูลยางจาก ${record.id || 'ประวัติรอบก่อน'} แล้ว (วันที่ ${record.checkDate || record.inspectDateTime || '-'})`);
+        }
+
+        function updateGarageTireSigner(role, value) {
+            garageTireDraft.signers[role] = value;
+            saveGarageTireDraft();
+        }
+
+        function addGarageTireSwap() {
+            garageTireDraft.swaps.push({
+                oldPos: '', newPos: '', plugCondition: '', actionCmd: 'สลับยาง',
+                removedSerial: '', installedSerial: '', setValue: '', lineSummary: ''
+            });
+            saveGarageTireDraft();
+            renderGarageTireSwaps();
+        }
+
+        function updateGarageTireSwap(index, field, value) {
+            if (!garageTireDraft.swaps[index]) return;
+            garageTireDraft.swaps[index][field] = value;
+            saveGarageTireDraft();
+        }
+
+        function removeGarageTireSwap(index) {
+            garageTireDraft.swaps.splice(index, 1);
+            saveGarageTireDraft();
+            renderGarageTireSwaps();
+        }
+
+        function renderGarageTireSwaps() {
+            const body = document.getElementById('garageTireSwapRows');
+            if (!body) return;
+            body.innerHTML = garageTireDraft.swaps.length
+                ? garageTireDraft.swaps.map((swap, index) => `
+                    <tr>
+                        <td><input value="${esc(swap.oldPos || '')}" oninput="updateGarageTireSwap(${index},'oldPos',this.value)" placeholder="เช่น 2RI"></td>
+                        <td><input value="${esc(swap.newPos || '')}" oninput="updateGarageTireSwap(${index},'newPos',this.value)" placeholder="เช่น 4LO"></td>
+                        <td><input value="${esc(swap.plugCondition || '')}" oninput="updateGarageTireSwap(${index},'plugCondition',this.value)" placeholder="สภาพจุก/สภาพยาง"></td>
+                        <td><select onchange="updateGarageTireSwap(${index},'actionCmd',this.value)">
+                            ${['สลับยาง','แก้ไข/ปะยาง','เปลี่ยนยาง','ถอดเก็บ','อื่นๆ'].map(action => `<option value="${esc(action)}" ${swap.actionCmd === action ? 'selected' : ''}>${esc(action)}</option>`).join('')}
+                        </select></td>
+                        <td><input value="${esc(swap.removedSerial || '')}" oninput="updateGarageTireSwap(${index},'removedSerial',this.value)" placeholder="ยางถอด"></td>
+                        <td><input value="${esc(swap.installedSerial || '')}" oninput="updateGarageTireSwap(${index},'installedSerial',this.value)" placeholder="ยางใส่"></td>
+                        <td><input value="${esc(swap.setValue || '')}" oninput="updateGarageTireSwap(${index},'setValue',this.value)" placeholder="ค่าตั้ง"></td>
+                        <td><input value="${esc(swap.lineSummary || '')}" oninput="updateGarageTireSwap(${index},'lineSummary',this.value)" placeholder="สรุปเส้นยาง"></td>
+                        <td><button type="button" onclick="removeGarageTireSwap(${index})" class="rounded-lg bg-red-50 px-2 py-2 text-red-700 font-bold">ลบ</button></td>
+                    </tr>`).join('')
+                : '<tr><td colspan="9" class="p-3 text-center text-slate-400">ยังไม่มีรายการแก้ไขหรือสลับยาง</td></tr>';
+        }
+
+        function openGarageTireForCurrentVehicle() {
+            const currentPlates = [
+                String(document.getElementById('tractorPlate')?.value || '').trim(),
+                String(document.getElementById('trailerPlate')?.value || '').trim()
+            ];
+            const draftHasData = !!(garageTireDraft.tractorPlate || garageTireDraft.trailerPlate ||
+                garageTireDraft.driverName || garageTireDraft.refOrderNo || garageTireDraft.odometer ||
+                garageTireDraft.swaps.length || Object.values(garageTireDraft.tires).some(hasTireRecordData) ||
+                Object.values(garageTireDraft.signers).some(value => String(value || '').trim()));
+            const normalized = value => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+            const conflicts = currentPlates.some((plate, index) => {
+                const draftPlate = index === 0 ? garageTireDraft.tractorPlate : garageTireDraft.trailerPlate;
+                return plate && draftPlate && normalized(plate) !== normalized(draftPlate);
+            });
+            if (draftHasData && conflicts) {
+                if (!confirm('ร่างตรวจเช็กยางมีข้อมูลของทะเบียนอื่น ต้องการเริ่มร่างยางใหม่สำหรับทะเบียนจากใบตรวจรถนี้หรือไม่?')) return;
+                garageTireDraft = createGarageTireDraft();
+            }
+            if (currentPlates[0]) garageTireDraft.tractorPlate = currentPlates[0];
+            if (currentPlates[1]) garageTireDraft.trailerPlate = currentPlates[1];
+            const driver = String(document.getElementById('driverName')?.value || '').trim();
+            const refOrderNo = String(document.getElementById('refOrderNo')?.value || '').trim();
+            const odometer = String(document.getElementById('odometer')?.value || '').trim();
+            if (!garageTireDraft.driverName && driver) garageTireDraft.driverName = driver;
+            if (!garageTireDraft.refOrderNo && refOrderNo) garageTireDraft.refOrderNo = refOrderNo;
+            if (!garageTireDraft.odometer && odometer) garageTireDraft.odometer = odometer;
+            if (!draftHasData) {
+                garageTireDraft.headVehicleType = document.getElementById('headVehicleType')?.value || garageTireDraft.headVehicleType;
+                garageTireDraft.trailerVehicleType = document.getElementById('trailerVehicleType')?.value || garageTireDraft.trailerVehicleType;
+            }
+            saveGarageTireDraft();
+            switchMainTab('tireTeam');
+        }
+
+        function renderGarageTireInspection() {
+            const view = document.getElementById('viewTireTeam');
+            if (!view) return;
+            const tireMap = document.getElementById('stepTireCard');
+            if (tireMap) tireMap.remove();
+            if (!garageTireDraft.checkDate) garageTireDraft.checkDate = localDateStr(Date.now());
+            if (!garageTireDraft.timeStart) garageTireDraft.timeStart = getLocalTimeHHMM();
+            const hasCustomLayout = !!garageTireDraft.headVehicleType && !!garageTireDraft.trailerVehicleType;
+            const selectedPreset = CHECKLIST_VEHICLE_PRESETS.find(item =>
+                item.head === garageTireDraft.headVehicleType && item.trailer === garageTireDraft.trailerVehicleType
+            ) || (hasCustomLayout ? null : CHECKLIST_VEHICLE_PRESETS[0]);
+            if (selectedPreset) {
+                garageTireDraft.headVehicleType = selectedPreset.head;
+                garageTireDraft.trailerVehicleType = selectedPreset.trailer;
+            }
+            const layoutOptions = CHECKLIST_VEHICLE_PRESETS.map(item =>
+                `<option value="${esc(item.key)}" ${selectedPreset && item.key === selectedPreset.key ? 'selected' : ''}>${esc(item.typeName)}</option>`
+            ).join('') + (selectedPreset ? '' : `<option value="__custom" selected>${esc(getVehicleLayoutLabel(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType))}</option>`);
+            const positions = garageTirePositions();
+            const rows = positions.map(position => {
+                const tire = garageTireDraft.tires[position.code] || {};
+                const status = tire.status || 'unchecked';
+                const usage = garageTireUsage(tire);
+                const input = (field, placeholder, type = 'text', step = '') =>
+                    `<input type="${type}" ${step ? `step="${step}"` : ''} data-garage-tire-field="${esc(position.code)}:${field}" value="${esc(tire[field] || '')}" oninput="updateGarageTireField('${position.code}','${field}',this.value)" placeholder="${placeholder}" aria-label="${esc(position.name)} ${placeholder}">`;
+                return `<tr>
+                    <th class="whitespace-nowrap text-left"><strong>${esc(position.num || position.code)} · ${esc(position.name)}</strong><small class="block text-slate-500">${esc(position.code)}</small></th>
+                    <td>${input('serial','หมายเลขยาง')}</td><td>${input('brand','ยี่ห้อ')}</td>
+                    <td><select id="garageTireStatus_${esc(position.code)}" data-garage-tire-field="${esc(position.code)}:status" onchange="updateGarageTireField('${position.code}','status',this.value)">
+                        <option value="unchecked" ${status === 'unchecked' ? 'selected' : ''}>รอตรวจ</option>
+                        <option value="normal" ${status === 'normal' ? 'selected' : ''}>ปกติ</option>
+                        <option value="repair" ${status === 'repair' ? 'selected' : ''}>ตรวจ/สลับ</option>
+                        <option value="urgent" ${status === 'urgent' ? 'selected' : ''}>ควรเปลี่ยน</option>
+                    </select></td>
+                    <td>${input('tread','มม.','number','0.1')}</td>
+                    <td>${input('priorTread','รอบก่อน','number','0.1')}</td>
+                    <td>${input('dot','DOT')}</td><td>${input('tireType','ชนิดยาง')}</td>
+                    <td><input type="month" data-garage-tire-field="${esc(position.code)}:treadMonth" value="${esc(tire.treadMonth || garageTireDraft.checkDate.slice(0, 7))}" oninput="updateGarageTireField('${position.code}','treadMonth',this.value)" aria-label="เดือนที่วัดดอกยาง"></td>
+                    <td>${input('condition','สภาพยาง/จุก')}</td>
+                    <td>${input('installDate','วันที่ติดตั้ง','date')}</td>
+                    <td>${input('installOdo','เลขไมล์ติดตั้ง','number')}</td>
+                    <td><span data-tire-used-km="${esc(position.code)}">${usage.usedKm === null ? '-' : usage.usedKm.toLocaleString()}</span></td>
+                    <td><span data-tire-used-days="${esc(position.code)}">${usage.usedDays === null ? '-' : usage.usedDays.toLocaleString()}</span></td>
+                    <td>${input('psi','PSI','number','0.1')}</td>
+                    <td>${input('note','หมายเหตุ')}</td>
+                </tr>`;
+            }).join('');
+            const signerFields = [
+                ['inflator', 'ผู้เติมลมยาง'], ['inspector', 'ผู้ตรวจเช็กสภาพยาง'],
+                ['recorder', 'ผู้บันทึก'], ['approver', 'ผู้อนุมัติ'],
+                ['supervisor', 'ผู้ควบคุม'], ['driver', 'พนักงานขับรถ']
+            ].map(([role, label]) => `<label class="block text-xs font-semibold text-slate-600">${label}
+                <input value="${esc(garageTireDraft.signers[role] || '')}" oninput="updateGarageTireSigner('${role}',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" autocomplete="off"></label>`).join('');
+            view.innerHTML = `<div class="space-y-5">
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div><h2 class="text-xl font-extrabold text-slate-900"><i class="fa-solid fa-compact-disc mr-2 text-red-700"></i>ตรวจเช็กยาง</h2>
+                            <p class="text-sm text-slate-600">แบบฟอร์มตรวจยางแยกจากใบตรวจรถ · ประวัติและการเทียบดอกยางใช้ทะเบียนร่วมกัน</p></div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="pullGarageTirePrior()" class="rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">ดึงข้อมูลยางรอบก่อน</button>
+                            <button type="button" onclick="startNewGarageTireInspection()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700">เริ่มตรวจยางใหม่</button>
+                            <button type="button" onclick="switchMainTab('inspect')" class="rounded-xl bg-slate-800 px-3 py-2 text-sm font-bold text-white">ไปตรวจเช็ครถ</button>
+                        </div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <label class="text-xs font-bold text-slate-700">ทะเบียนหัว/รถ<input list="dlTractorPlates" value="${esc(garageTireDraft.tractorPlate)}" oninput="updateGarageTireMeta('tractorPlate',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" placeholder="ทะเบียนที่ต้องการตรวจ"></label>
+                        <label class="text-xs font-bold text-slate-700">ทะเบียนหาง (ถ้ามี)<input list="dlTrailerPlates" value="${esc(garageTireDraft.trailerPlate)}" oninput="updateGarageTireMeta('trailerPlate',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base" placeholder="ทะเบียนหาง"></label>
+                        <label class="text-xs font-bold text-slate-700">พนักงานขับรถ<input value="${esc(garageTireDraft.driverName)}" oninput="updateGarageTireMeta('driverName',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"></label>
+                        <label class="text-xs font-bold text-slate-700">เลขที่ใบสั่งขาย<input value="${esc(garageTireDraft.refOrderNo)}" oninput="updateGarageTireMeta('refOrderNo',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"></label>
+                        <label class="text-xs font-bold text-slate-700">วันที่เช็กยาง<input type="date" value="${esc(garageTireDraft.checkDate)}" onchange="updateGarageTireMeta('checkDate',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"></label>
+                        <label class="text-xs font-bold text-slate-700">เลขไมค์ปัจจุบัน<input type="number" min="0" value="${esc(garageTireDraft.odometer)}" oninput="updateGarageTireMeta('odometer',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"></label>
+                        <label class="text-xs font-bold text-slate-700">ประเภท/ผังยาง
+                            <select onchange="updateGarageTireLayout(this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base">${layoutOptions}</select>
+                        </label>
+                        <label class="text-xs font-bold text-slate-700">ผังล้อและยางอะไหล่
+                            <div class="mt-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">${esc(getVehicleLayoutLabel(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType))} · ${positions.length} ตำแหน่ง</div>
+                        </label>
+                        <label class="text-xs font-bold text-slate-700">เวลาเริ่มตรวจ<input type="time" value="${esc(garageTireDraft.timeStart)}" onchange="updateGarageTireMeta('timeStart',this.value)" class="mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"></label>
+                        <label class="text-xs font-bold text-slate-700">เวลาสิ้นสุด<div class="mt-1 flex gap-2"><input id="garageTireTimeEnd" type="time" value="${esc(garageTireDraft.timeEnd)}" onchange="updateGarageTireMeta('timeEnd',this.value)" class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base"><button type="button" onclick="setGarageTireEndTimeNow()" class="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700">เวลาตอนนี้</button></div></label>
+                    </div>
+                    <div id="garageTirePriorNotice" class="mt-3"></div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-800">ผังยางแบบโต้ตอบ</h3><button type="button" onclick="setAllTiresNormal()" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">ตั้งค่ายางปกติ (15 มม.)</button></div>
+                    <div id="garageInteractiveTireMapHost" class="w-full max-w-full"></div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-slate-800">แก้ไข / สลับ / เปลี่ยนยาง</h3>
+                        <button type="button" onclick="addGarageTireSwap()" class="rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800">+ เพิ่มรายการ</button></div>
+                    <div class="mt-3 w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200">
+                        <table class="min-w-[1200px] w-full border-collapse text-xs"><thead class="bg-slate-100"><tr><th>ตำแหน่งเดิม</th><th>ตำแหน่งใหม่</th><th>สภาพจุก/สภาพยาง</th><th>การแก้ไข/สลับยาง</th><th>ยางถอด</th><th>ยางใส่</th><th>ค่าตั้ง</th><th>สรุปเส้นยาง</th><th></th></tr></thead>
+                            <tbody id="garageTireSwapRows"></tbody></table>
+                    </div>
+                </div>
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 shadow-sm">
+                    <h3 class="mb-3 font-bold text-slate-800">ผู้ลงนามตรวจเช็กยาง</h3>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">${signerFields}</div>
+                    <div class="mt-4 flex flex-wrap justify-end gap-2">
+                        <button type="button" onclick="saveGarageTireInspection()" class="rounded-xl bg-red-700 px-5 py-3 text-base font-extrabold text-white hover:bg-red-800">บันทึกผลตรวจยาง</button>
+                    </div>
+                </div>
+            </div>`;
+            const mapHost = document.getElementById('garageInteractiveTireMapHost');
+            if (tireMap && mapHost) mapHost.appendChild(tireMap);
+            if (garageTireMapSessionActive) renderTireMapUI();
+            renderGarageTireSwaps();
+            updateGarageTirePriorNotice();
+            renderGarageTireUsage();
+        }
+
+        function startNewGarageTireInspection() {
+            const hasData = !!(garageTireDraft.tractorPlate || garageTireDraft.trailerPlate || garageTireDraft.driverName ||
+                garageTireDraft.refOrderNo || garageTireDraft.odometer || garageTireDraft.swaps.length ||
+                Object.values(garageTireDraft.tires).some(hasTireRecordData) ||
+                Object.values(garageTireDraft.signers).some(value => String(value || '').trim()));
+            if (hasData && !confirm('เริ่มตรวจยางรอบใหม่และล้างข้อมูลที่ยังไม่บันทึกหรือไม่?')) return;
+            const next = createGarageTireDraft();
+            next.headVehicleType = garageTireDraft.headVehicleType;
+            next.trailerVehicleType = garageTireDraft.trailerVehicleType;
+            garageTireDraft = next;
+            garageTireAutoPulledId = '';
+            garageTireAutoPulledSnapshot = '';
+            saveGarageTireDraft();
+            if (garageTireMapSessionActive) {
+                currentTiresState = {};
+                currentTireMode = getTireModeForTypes(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType);
+                changeTireConfigMode(currentTireMode);
+            }
+            renderGarageTireInspection();
+        }
+
+        async function saveGarageTireInspection() {
+            const tractorPlate = String(garageTireDraft.tractorPlate || '').trim();
+            const trailerPlate = String(garageTireDraft.trailerPlate || '').trim();
+            if (!tractorPlate && !trailerPlate) {
+                showToast('กรอกทะเบียนรถหรือทะเบียนหางก่อนบันทึก', true);
+                return;
+            }
+            if (!garageTireDraft.checkDate) {
+                showToast('เลือกวันที่เช็กยางก่อนบันทึก', true);
+                return;
+            }
+            const now = Date.now();
+            const positions = garageTirePositions();
+            const tires = {};
+            positions.forEach(position => {
+                const tire = garageTireDraft.tires[position.code] || {};
+                const usage = garageTireUsage(tire);
+                const treadHistory = Array.isArray(tire.treadHistory) ? tire.treadHistory.slice() : [];
+                if (tire.tread !== '' && tire.tread !== undefined &&
+                    !treadHistory.some(item => item && item.date === garageTireDraft.checkDate && String(item.mm) === String(tire.tread))) {
+                    treadHistory.push({ date: garageTireDraft.checkDate, mm: String(tire.tread), src: 'ตรวจเช็กยาง' });
+                }
+                tires[position.code] = {
+                    ...tire,
+                    status: tire.status || 'unchecked',
+                    priorTread: tire.priorTread || '',
+                    origTread: tire.origTread || tire.priorTread || '',
+                    checkDate: garageTireDraft.checkDate,
+                    treadMonth: tire.treadMonth || garageTireDraft.checkDate.slice(0, 7),
+                    usedKm: usage.usedKm === null ? '' : String(usage.usedKm),
+                    usedDays: usage.usedDays === null ? '' : String(usage.usedDays),
+                    treadAt: tire.tread !== '' ? garageTireDraft.checkDate : (tire.treadAt || ''),
+                    treadHistory
+                };
+            });
+            let id;
+            do {
+                id = `TIRE-${garageTireDraft.checkDate.replace(/-/g, '')}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+            } while (inspectionHistory.some(record => record.id === id));
+            const preset = CHECKLIST_VEHICLE_PRESETS.find(item =>
+                item.head === garageTireDraft.headVehicleType && item.trailer === garageTireDraft.trailerVehicleType
+            );
+            const record = {
+                id,
+                recordType: 'tireInspection',
+                tireOnlyInspection: true,
+                inspectionType: 'ตรวจเช็กยาง',
+                roomCode: currentRoomCode,
+                tractorPlate: tractorPlate || '-',
+                trailerPlate: trailerPlate || '-',
+                vehicleType: preset ? preset.typeName : getVehicleLayoutLabel(garageTireDraft.headVehicleType, garageTireDraft.trailerVehicleType),
+                headVehicleType: garageTireDraft.headVehicleType,
+                trailerVehicleType: garageTireDraft.trailerVehicleType,
+                driverName: String(garageTireDraft.driverName || '').trim() || '-',
+                refOrderNo: String(garageTireDraft.refOrderNo || '').trim() || '-',
+                odometer: String(garageTireDraft.odometer || '').trim() || '-',
+                checkDate: garageTireDraft.checkDate,
+                inspectDateTime: `${garageTireDraft.checkDate}T${garageTireDraft.timeStart || '00:00'}`,
+                timeStart: garageTireDraft.timeStart || '',
+                timeEnd: garageTireDraft.timeEnd || '',
+                createdAt: now,
+                updatedAt: now,
+                jobStatus: 'ซ่อมเสร็จสิ้น',
+                generalNotes: 'บันทึกจากเมนูตรวจเช็กยาง',
+                tires,
+                tireSwaps: garageTireDraft.swaps.map(swap => ({ ...swap })),
+                tireSigners: { ...garageTireDraft.signers },
+                signers: {},
+                checklist: {},
+                damageClaims: []
+            };
+            const nextHistory = [record, ...inspectionHistory.filter(item => item.id !== id)];
+            if (!lsSet(KEY_HISTORY, nextHistory)) {
+                showToast('บันทึกประวัติตรวจยางในเครื่องไม่สำเร็จ — ตรวจสอบพื้นที่จัดเก็บแล้วลองอีกครั้ง', true);
+                return;
+            }
+            inspectionHistory = nextHistory;
+            lastPersistedHistoryJson = JSON.stringify(nextHistory);
+            markInspectionRecordUnread(id);
+            renderHistoryList();
+            renderDailySummaryView();
+            renderMonthlySummaryView();
+            const synced = await pushRoomStateToPublicRelay();
+            garageTireDraft = createGarageTireDraft();
+            garageTireAutoPulledId = '';
+            garageTireAutoPulledSnapshot = '';
+            garageTireDraft.headVehicleType = record.headVehicleType;
+            garageTireDraft.trailerVehicleType = record.trailerVehicleType;
+            if (garageTireMapSessionActive) {
+                currentTiresState = {};
+                currentTireMode = getTireModeForTypes(record.headVehicleType, record.trailerVehicleType);
+                changeTireConfigMode(currentTireMode);
+            }
+            saveGarageTireDraft();
+            renderGarageTireInspection();
+            showToast(synced
+                ? `บันทึกผลตรวจยาง ${id} แล้ว และซิงก์ประวัติเรียบร้อย`
+                : `บันทึกผลตรวจยาง ${id} ในเครื่องแล้ว — จะซิงก์เมื่อ Firebase พร้อม`, !synced);
+        }
+
+        function renderTireInspectionHistoryCard(record) {
+            const positions = getTirePositionsForMode(getTireModeForTypes(record.headVehicleType, record.trailerVehicleType));
+            const rows = positions.map(position => {
+                const tire = record.tires && record.tires[position.code] || {};
+                const previous = tire.priorTread !== '' && tire.priorTread !== undefined
+                    ? Number(tire.priorTread)
+                    : getPreviousTireTreadForPrint(record, position);
+                const status = { normal: 'ปกติ', repair: 'ตรวจ/สลับ', urgent: 'เปลี่ยน', unchecked: 'รอตรวจ' }[tire.status] || 'รอตรวจ';
+                const used = garageTireUsageForRecord(record, tire);
+                return `<tr class="border-b border-slate-200">
+                    <td>${esc(position.num || position.code)} · ${esc(position.name)} (${esc(position.code)})</td>
+                    <td>${esc(tire.serial || '-')}</td><td>${esc(tire.brand || '-')}</td><td>${status}</td>
+                    <td>${esc(tire.tread || '-')} / ${formatTirePrintDepth(previous)}</td>
+                    <td>${esc(tire.dot || '-')} · ${esc(tire.tireType || '-')}</td>
+                    <td>${esc(tire.treadMonth || '-')}</td><td>${esc(tire.installDate || '-')}</td>
+                    <td>${esc(tire.installOdo || '-')}</td><td>${used.usedKm === null ? '-' : used.usedKm.toLocaleString()}</td>
+                    <td>${used.usedDays === null ? '-' : used.usedDays.toLocaleString()}</td>
+                    <td>${esc(tire.condition || tire.note || '-')}</td></tr>`;
+            }).join('');
+            const signers = record.tireSigners || {};
+            const signerNames = [
+                ['ผู้เติมลมยาง', signers.inflator], ['ผู้ตรวจเช็กสภาพยาง', signers.inspector],
+                ['ผู้บันทึก', signers.recorder], ['ผู้อนุมัติ', signers.approver],
+                ['ผู้ควบคุม', signers.supervisor], ['พนักงานขับรถ', signers.driver || record.driverName]
+            ].filter(item => item[1]).map(item => `<span><b>${item[0]}:</b> ${esc(item[1])}</span>`).join('');
+            const swapRows = (record.tireSwaps || []).map(swap => `<tr>
+                <td>${esc(swap.oldPos || '-')}</td><td>${esc(swap.newPos || '-')}</td><td>${esc(swap.plugCondition || '-')}</td>
+                <td>${esc(swap.actionCmd || '-')}</td><td>${esc(swap.removedSerial || '-')}</td><td>${esc(swap.installedSerial || '-')}</td>
+                <td>${esc(swap.setValue || '-')}</td><td>${esc(swap.lineSummary || '-')}</td></tr>`).join('');
+            return `<article class="rounded-2xl border border-red-200 bg-white p-4 shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div><span class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-amber-300">${esc(record.id)}</span>
+                        <h3 class="mt-2 text-lg font-extrabold text-slate-900">ตรวจเช็กยาง · ${esc(record.tractorPlate || record.trailerPlate || '-')}</h3>
+                        <p class="text-xs text-slate-600">${esc(record.vehicleType || '-')} · ${esc(record.checkDate || record.inspectDateTime || '-')} · เวลา ${esc(record.timeStart || '-')} - ${esc(record.timeEnd || '-')} · เลขไมค์ ${esc(record.odometer || '-')} · พขร. ${esc(record.driverName || '-')} · ใบสั่งขาย ${esc(record.refOrderNo || '-')}</p></div>
+                    <div class="flex gap-2"><button type="button" onclick="printTireInspectionRecord('${esc(record.id)}')" class="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white"><i class="fa-solid fa-print mr-1"></i>พิมพ์</button>
+                        <button type="button" onclick="deleteJobRecord('${esc(record.id)}')" class="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700" title="ลบประวัตินี้"><i class="fa-solid fa-trash-can"></i></button></div>
+                </div>
+                <div class="mt-3 w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200">
+                    <table class="min-w-[1450px] w-full text-xs"><thead class="bg-slate-100"><tr><th>ตำแหน่ง</th><th>หมายเลข</th><th>ยี่ห้อ</th><th>สภาพ</th><th>ดอกปัจจุบัน / ก่อน</th><th>DOT / ชนิด</th><th>เดือนวัด</th><th>ติดตั้ง</th><th>ไมล์ติดตั้ง</th><th>ใช้แล้ว กม.</th><th>ใช้แล้ว วัน</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
+                </div>
+                ${signerNames ? `<div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">${signerNames}</div>` : ''}
+                ${swapRows ? `<div class="mt-3 w-full max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200">
+                    <table class="min-w-[900px] w-full text-xs"><thead class="bg-slate-100"><tr><th>ตำแหน่งเดิม</th><th>ตำแหน่งใหม่</th><th>สภาพจุก/สภาพยาง</th><th>การแก้ไข/สลับยาง</th><th>ยางถอด</th><th>ยางใส่</th><th>ค่าตั้ง</th><th>สรุปเส้นยาง</th></tr></thead><tbody>${swapRows}</tbody></table>
+                   </div>` : ''}
+            </article>`;
+        }
+
+        function garageTireUsageForRecord(record, tire) {
+            const currentOdoText = String(record.odometer == null ? '' : record.odometer).trim();
+            const installedOdoText = String(tire.installOdo == null ? '' : tire.installOdo).trim();
+            const currentOdo = Number(currentOdoText);
+            const installedOdo = Number(installedOdoText);
+            const usedKm = currentOdoText !== '' && installedOdoText !== '' && Number.isFinite(currentOdo) && Number.isFinite(installedOdo) && currentOdo >= installedOdo
+                ? currentOdo - installedOdo
+                : (String(tire.usedKm == null ? '' : tire.usedKm).trim() !== '' && Number.isFinite(Number(tire.usedKm)) ? Number(tire.usedKm) : null);
+            const checkedDate = new Date(String(record.checkDate || record.inspectDateTime || '').slice(0, 10) + 'T12:00:00');
+            const installedDate = new Date(String(tire.installDate || '').slice(0, 10) + 'T12:00:00');
+            const usedDays = Number.isFinite(checkedDate.getTime()) && Number.isFinite(installedDate.getTime()) && checkedDate >= installedDate
+                ? Math.floor((checkedDate - installedDate) / 86400000)
+                : (String(tire.usedDays == null ? '' : tire.usedDays).trim() !== '' && Number.isFinite(Number(tire.usedDays)) ? Number(tire.usedDays) : null);
+            return { usedKm, usedDays };
+        }
+        function printTireInspectionRecord(recordId) {
+            const record = inspectionHistory.find(item => item.id === recordId && item.tireOnlyInspection);
+            if (!record) {
+                showToast('ไม่พบประวัติการตรวจยางที่จะพิมพ์', true);
+                return;
+            }
+            markInspectionRecordRead(recordId);
+            const positions = getTirePositionsForMode(getTireModeForTypes(record.headVehicleType, record.trailerVehicleType));
+            const rows = positions.map(position => {
+                const tire = record.tires && record.tires[position.code] || {};
+                const previous = tire.priorTread !== '' && tire.priorTread !== undefined
+                    ? Number(tire.priorTread) : getPreviousTireTreadForPrint(record, position);
+                const used = garageTireUsageForRecord(record, tire);
+                return `<tr><td>${esc(position.num || position.code)} · ${esc(position.name)} (${esc(position.code)})</td><td>${esc(tire.serial || '-')}</td><td>${esc(tire.brand || '-')}</td><td>${esc(tire.status || 'unchecked')}</td><td>${esc(tire.tread || '-')}</td><td>${formatTirePrintDepth(previous)}</td><td>${esc(tire.dot || '-')} / ${esc(tire.tireType || '-')}</td><td>${esc(tire.treadMonth || '-')}</td><td>${esc(tire.installDate || '-')}</td><td>${esc(tire.installOdo || '-')}</td><td>${used.usedKm === null ? '-' : used.usedKm.toLocaleString()}</td><td>${used.usedDays === null ? '-' : used.usedDays.toLocaleString()}</td><td>${esc(tire.condition || tire.note || '-')}</td></tr>`;
+            }).join('');
+            const signers = record.tireSigners || {};
+            const swapRows = (record.tireSwaps || []).map(swap => `<tr><td>${esc(swap.oldPos || '-')}</td><td>${esc(swap.newPos || '-')}</td><td>${esc(swap.plugCondition || '-')}</td><td>${esc(swap.actionCmd || '-')}</td><td>${esc(swap.removedSerial || '-')}</td><td>${esc(swap.installedSerial || '-')}</td><td>${esc(swap.setValue || '-')}</td><td>${esc(swap.lineSummary || '-')}</td></tr>`).join('');
+            const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${esc(record.id)}</title><style>
+                @page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:12px "Sarabun","Kanit","Noto Sans Thai",Tahoma,sans-serif;color:#111}
+                h1{font-size:20px;margin:0 0 8px}p{margin:4px 0}.meta{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}
+                .table-wrap{overflow:visible}table{width:100%;border-collapse:collapse;font-size:8px}th,td{border:1px solid #888;padding:4px;text-align:left;vertical-align:top}
+                th{background:#eee}.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}.sign div{border-top:1px solid #333;padding-top:5px;text-align:center}
+                .noprint{margin-bottom:12px}@media print{.noprint{display:none}}
+            </style></head><body><div class="noprint"><button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>
+                <h1>บริษัท พยัคฆ์ขนส่ง จำกัด · แบบฟอร์มตรวจเช็กยาง</h1>
+                <div class="meta"><span>ทะเบียนหัว/รถ: <b>${esc(record.tractorPlate || '-')}</b></span><span>ทะเบียนหาง: <b>${esc(record.trailerPlate || '-')}</b></span><span>ประเภทรถ: <b>${esc(record.vehicleType || '-')}</b></span><span>วันที่: <b>${esc(record.checkDate || '-')}</b></span><span>เวลา: <b>${esc(record.timeStart || '-')} - ${esc(record.timeEnd || '-')}</b></span><span>เลขไมค์: <b>${esc(record.odometer || '-')}</b></span><span>พขร.: <b>${esc(record.driverName || '-')}</b></span><span>ใบสั่งขาย: <b>${esc(record.refOrderNo || '-')}</b></span></div>
+                <div class="table-wrap"><table><thead><tr><th>ตำแหน่ง</th><th>หมายเลข</th><th>ยี่ห้อ</th><th>สภาพ</th><th>ดอกปัจจุบัน</th><th>ดอกก่อน</th><th>DOT/ชนิด</th><th>เดือนวัด</th><th>ติดตั้ง</th><th>ไมล์ติดตั้ง</th><th>ใช้ กม.</th><th>ใช้ วัน</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table></div>
+                ${swapRows ? `<h2>แก้ไข / สลับ / เปลี่ยนยาง</h2><div class="table-wrap"><table><thead><tr><th>ตำแหน่งเดิม</th><th>ตำแหน่งใหม่</th><th>สภาพจุก/สภาพยาง</th><th>การแก้ไข/สลับยาง</th><th>ยางถอด</th><th>ยางใส่</th><th>ค่าตั้ง</th><th>สรุปเส้นยาง</th></tr></thead><tbody>${swapRows}</tbody></table></div>` : ''}
+                <div class="sign"><div>ผู้เติมลมยาง<br>${esc(signers.inflator || '')}</div><div>ผู้ตรวจเช็กสภาพยาง<br>${esc(signers.inspector || '')}</div><div>ผู้บันทึก<br>${esc(signers.recorder || '')}</div><div>ผู้อนุมัติ<br>${esc(signers.approver || '')}</div><div>ผู้ควบคุม<br>${esc(signers.supervisor || '')}</div><div>พนักงานขับรถ<br>${esc(signers.driver || record.driverName || '')}</div></div></body></html>`;
+            const win = window.open('', '_blank');
+            if (!win) {
+                showToast('เบราว์เซอร์บล็อกหน้าพิมพ์ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง', true);
+                return;
+            }
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+            win.focus();
+            setTimeout(() => win.print(), 300);
+        }
+
         function switchMainTab(tabName) {
-            const views = { inspect: 'viewInspect', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', garageStore: 'viewGarageStore', garageStoreF5: 'viewGarageStore', quote: 'viewQuote' };
-            const btns = { inspect: 'tabBtnInspect', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', garageStore: 'tabBtnGarageStore', garageStoreF5: 'tabBtnGarageStoreF5', quote: 'tabBtnQuote' };
+            const views = { inspect: 'viewInspect', tireTeam: 'viewTireTeam', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', garageStore: 'viewGarageStore', garageStoreF5: 'viewGarageStore', quote: 'viewQuote' };
+            const btns = { inspect: 'tabBtnInspect', tireTeam: 'tabBtnTireTeam', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', garageStore: 'tabBtnGarageStore', garageStoreF5: 'tabBtnGarageStoreF5', quote: 'tabBtnQuote' };
             const activeCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-bold transition-all whitespace-nowrap bg-red-600 text-white shadow-sm md:w-full cursor-pointer';
             const inactiveCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer';
             if (!views[tabName]) tabName = 'history';
+            if (garageTireMapSessionActive && tabName !== 'tireTeam') endGarageTireMapSession();
+            if (tabName === 'tireTeam') beginGarageTireMapSession();
 
             Object.keys(views).forEach(k => {
                 const v = document.getElementById(views[k]);
@@ -10360,7 +11182,8 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
             const view = document.getElementById(views[tabName]);
             if (view) view.classList.remove('hidden');
 
-            if (tabName === 'queue') renderQueueView();
+            if (tabName === 'tireTeam') renderGarageTireInspection();
+            else if (tabName === 'queue') renderQueueView();
             else if (tabName === 'handover') { hoSeenAll(); hoSyncSelect(); hoPhotoRender(); }
             else if (tabName === 'daily') renderDailySummaryView();
             else if (tabName === 'monthly') renderMonthlySummaryView();
@@ -10372,11 +11195,10 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
 
         function startNewInspection() {
             const signOffFieldIds = [
-                'tSignInspector', 'tSignRecorder', 'tSignTeamLeader', 'tSignDriver', 'tSignSupervisor', 'tSignCustodian', 'tSignTimeEnd',
                 'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian', 'signTimeEnd'
             ];
             const hasSignOffData = signOffFieldIds.some(id => String(document.getElementById(id)?.value || '').trim() !== '');
-            if ((editingJobId || formHasData() || hasSignOffData || currentTireSwaps.length || currentDamageClaims.length)
+            if ((editingJobId || formHasData() || hasSignOffData || currentDamageClaims.length)
                 && !confirm('เริ่มใบตรวจเช็คใหม่และล้างข้อมูลในฟอร์มปัจจุบันหรือไม่?')) return;
             resetInspectionForm(false);
             switchMainTab('inspect');
