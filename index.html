@@ -2149,7 +2149,8 @@ body.auth-ok #authScreen{display:none}
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-grow">
                     <div class="relative flex-grow max-w-md">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400"></i>
-                        <input type="text" id="searchHistoryInput" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)" onblur="rememberSearchTerm(this.value)" placeholder="ค้นหาทะเบียน, พขร., ชื่อช่าง, อะไหล่, รายการซ่อม หรืออาการ..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+                        <input type="text" id="searchHistoryInput" oninput="onSearchInput()" onkeydown="onSearchKeydown(event)" onblur="rememberSearchTerm(this.value)" placeholder="ค้นหาเลขที่ใบงาน/ใบตรวจยาง, ทะเบียนหัว/หาง, พขร./ผู้บันทึก/ช่าง, ใบสั่งขาย, รายการยาง/ตรวจเช็ก..." class="w-full pl-10 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+                        <button type="button" id="clearHistorySearchButton" onclick="clearHistorySearch()" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา" class="hidden absolute right-2 top-1.5 w-7 h-7 rounded-full text-slate-400 hover:text-red-600 hover:bg-slate-200 transition"><i class="fa-solid fa-xmark"></i></button>
                     </div>
 
                     <select id="filterJobStatus" onchange="onFilterChange()" class="px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-700 focus:ring-2 focus:ring-amber-500 outline-none">
@@ -2172,6 +2173,12 @@ body.auth-ok #authScreen{display:none}
                         <span>สร้างใบตรวจเช็คใหม่</span>
                     </button>
                 </div>
+            </div>
+
+            <div id="historyCategoryTabs" class="flex flex-wrap items-center gap-2 -mt-2" role="tablist" aria-label="หมวดประวัติ">
+                <button type="button" role="tab" data-history-cat="all" onclick="setHistoryCategory('all')" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition">ทั้งหมด <span data-history-cat-count="all" class="ml-1 px-1.5 rounded-md bg-black/10 text-[11px]">0</span></button>
+                <button type="button" role="tab" data-history-cat="tire" onclick="setHistoryCategory('tire')" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-compact-disc mr-1"></i>ตรวจเช็กยาง (TIRE-...) <span data-history-cat-count="tire" class="ml-1 px-1.5 rounded-md bg-black/10 text-[11px]">0</span></button>
+                <button type="button" role="tab" data-history-cat="job" onclick="setHistoryCategory('job')" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>ตรวจรถ / ใบงานซ่อม (JOB-...) <span data-history-cat-count="job" class="ml-1 px-1.5 rounded-md bg-black/10 text-[11px]">0</span></button>
             </div>
 
             <div id="recentSearchContainer" class="hidden flex flex-wrap items-center gap-2 -mt-3"></div>
@@ -6629,11 +6636,20 @@ body.auth-ok #authScreen{display:none}
             document.getElementById('statCompletedJobs').textContent = completedCount;
             document.getElementById('statTireIssues').textContent = totalTireIssuesCount;
 
+            const historyCat = getHistoryCategory();
+            const searchTokens = searchVal.split(/\s+/).filter(Boolean);
+            const catCounts = { all: 0, tire: 0, job: 0 };
             const filtered = inspectionHistory.filter(rec => {
-                const matchStatus = rec.tireOnlyInspection || (rec.jobStatus !== 'ซ่อมเสร็จสิ้น' && (statusFilter === 'all' || rec.jobStatus === statusFilter));
-                const matchSearch = !searchVal || recordSearchText(rec).includes(searchVal);
-                return matchStatus && matchSearch;
+                const isTire = isTireHistoryRecord(rec);
+                const matchStatus = rec.tireOnlyInspection || (rec.jobStatus !== 'ซ่อมเสร็จสิ้น' && (isTire || statusFilter === 'all' || rec.jobStatus === statusFilter));
+                const text = searchTokens.length ? recordSearchText(rec) : '';
+                const matchSearch = searchTokens.every(token => text.includes(token));
+                if (!(matchStatus && matchSearch)) return false;
+                catCounts.all++;
+                catCounts[isTire ? 'tire' : 'job']++;
+                return historyCat === 'all' || (historyCat === 'tire') === isTire;
             });
+            updateHistoryCategoryUI(catCounts, historyCat);
 
             const container = document.getElementById('historyRecordsContainer');
             if (!container) return;
@@ -6644,7 +6660,7 @@ body.auth-ok #authScreen{display:none}
                     ${excelRef}
                     <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
                         <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
-                        <p class="font-bold text-slate-700">ไม่พบประวัติใบตรวจเช็คสภาพรถ</p>
+                        <p class="font-bold text-slate-700">${historyCat === 'tire' ? 'ไม่พบประวัติตรวจเช็กยาง' : historyCat === 'job' ? 'ไม่พบประวัติตรวจรถ / ใบงานซ่อม' : 'ไม่พบประวัติใบตรวจเช็คสภาพรถ'}</p>
                         <p class="text-xs text-slate-400 mt-1">ใบงานที่ยืนยันซ่อมเสร็จแล้วจะย้ายไปอยู่ที่ "สรุปซ่อมรายวัน" / "สรุปรายเดือน" — ลองเปลี่ยนคำค้นหา หรือกดสร้างใบตรวจเช็คใหม่</p>
                     </div>
                 `;
@@ -8873,6 +8889,48 @@ body.auth-ok #authScreen{display:none}
         let searchState = lsGet(KEY_SEARCH, { q: '', status: 'all', recent: [] });
         let searchSaveTimer = null;
 
+        // ===== หมวดประวัติ: ทั้งหมด / ตรวจเช็กยาง (TIRE-) / ตรวจรถ-ใบงานซ่อม (JOB-) =====
+        function isTireHistoryRecord(rec) {
+            return !!(rec && (rec.tireOnlyInspection || /^TIRE-/i.test(String(rec.id || ''))));
+        }
+
+        function getHistoryCategory() {
+            const cat = searchState && searchState.cat;
+            return cat === 'tire' || cat === 'job' ? cat : 'all';
+        }
+
+        function setHistoryCategory(cat) {
+            searchState.cat = cat === 'tire' || cat === 'job' ? cat : 'all';
+            renderHistoryList();
+            persistSearchState();
+        }
+
+        function updateHistoryCategoryUI(counts, activeCat) {
+            document.querySelectorAll('[data-history-cat]').forEach(btn => {
+                const on = btn.getAttribute('data-history-cat') === activeCat;
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                btn.className = 'px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition ' + (on
+                    ? 'bg-slate-900 text-amber-400 border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50');
+            });
+            document.querySelectorAll('[data-history-cat-count]').forEach(el => {
+                el.textContent = counts[el.getAttribute('data-history-cat-count')] || 0;
+            });
+            // ตัวกรองสถานะงานใช้กับใบงานซ่อมเท่านั้น
+            const statusSel = document.getElementById('filterJobStatus');
+            if (statusSel) statusSel.classList.toggle('hidden', activeCat === 'tire');
+            const clearBtn = document.getElementById('clearHistorySearchButton');
+            const input = document.getElementById('searchHistoryInput');
+            if (clearBtn && input) clearBtn.classList.toggle('hidden', !input.value);
+        }
+
+        function clearHistorySearch() {
+            const input = document.getElementById('searchHistoryInput');
+            if (input) { input.value = ''; input.focus(); }
+            renderHistoryList();
+            persistSearchState();
+        }
+
         function persistSearchState() {
             searchState.q = document.getElementById('searchHistoryInput')?.value || '';
             searchState.status = document.getElementById('filterJobStatus')?.value || 'all';
@@ -8993,17 +9051,21 @@ body.auth-ok #authScreen{display:none}
             const parts = [rec.id, rec.tractorPlate, rec.trailerPlate, rec.driverName, rec.mechanicName, rec.generalNotes, rec.jobStatus, rec.odometer,
                 rec.refOrderNo, rec.checkDate, rec.timeStart, rec.timeEnd, rec.inspectionType];
             Object.values(rec.tireSigners || {}).forEach(value => parts.push(value));
+            Object.values(rec.signers || {}).forEach(value => parts.push(value));
+            parts.push(rec.vehicleType, rec.headVehicleType, rec.trailerVehicleType);
             (rec.tireSwaps || []).forEach(swap => parts.push(
                 swap.oldPos, swap.newPos, swap.plugCondition, swap.actionCmd,
                 swap.removedSerial, swap.installedSerial, swap.setValue, swap.lineSummary
             ));
             Object.entries(rec.checklist || {}).forEach(([id, c]) => {
                 const def = getChecklistDef(id);
-                parts.push(def ? def.name : id, c.note, partsText(c.parts));
+                parts.push(def ? def.name : id, c.note, partsText(c.parts),
+                    { repair: 'ซ่อม', replace: 'เปลี่ยน' }[c.status]);
             });
             Object.entries(rec.tires || {}).forEach(([code, t]) => {
                 parts.push(code, t.brand, t.serial, t.tireType, t.dot, t.condition, t.note, t.tread, t.priorTread,
-                    t.treadMonth, t.installDate, t.installOdo, t.usedKm, t.usedDays, (t.actions || []).join(' '), partsText(t.parts));
+                    t.treadMonth, t.installDate, t.installOdo, t.usedKm, t.usedDays, (t.actions || []).join(' '), partsText(t.parts),
+                    { normal: 'ปกติ', repair: 'ควรซ่อม ตรวจ สลับ', urgent: 'ควรเปลี่ยน เปลี่ยน' }[t.status], t.psi);
             });
             return parts.filter(Boolean).join(' ').toLowerCase();
         }
