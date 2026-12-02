@@ -1653,7 +1653,10 @@ body.auth-ok #authScreen{display:none}
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
-                                    <input type="time" id="tSignTimeEnd" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                    <div class="flex gap-1.5">
+                                        <input type="time" id="tSignTimeEnd" class="w-full min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                        <button type="button" onclick="setInspectionTimeNow('tSignTimeEnd')" class="shrink-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-600 whitespace-nowrap" aria-label="ใส่เวลาปัจจุบันเป็นเวลาสิ้นสุดตรวจยาง">เวลาตอนนี้</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1786,7 +1789,10 @@ body.auth-ok #authScreen{display:none}
                                 </div>
                                 <div>
                                     <label class="block font-semibold text-slate-600 mb-1">เวลาสิ้นสุด</label>
-                                    <input type="time" id="signTimeEnd" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                    <div class="flex gap-1.5">
+                                        <input type="time" id="signTimeEnd" class="w-full min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-medium">
+                                        <button type="button" onclick="setInspectionTimeNow('signTimeEnd')" class="shrink-0 px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-600 whitespace-nowrap" aria-label="ใส่เวลาปัจจุบันเป็นเวลาสิ้นสุดตรวจรถ">เวลาตอนนี้</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -2165,7 +2171,7 @@ body.auth-ok #authScreen{display:none}
                         <i class="fa-solid fa-rotate"></i>
                         <span>ซิงค์ข้อมูลข้ามเครื่อง</span>
                     </button>
-                    <button onclick="switchMainTab('inspect')" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-xl text-xs sm:text-sm transition flex items-center space-x-1.5">
+                    <button onclick="startNewInspection()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold rounded-xl text-xs sm:text-sm transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-plus"></i>
                         <span>สร้างใบตรวจเช็คใหม่</span>
                     </button>
@@ -5206,6 +5212,17 @@ body.auth-ok #authScreen{display:none}
         // =====================================================
         // 3. INITIALIZATION & SCHEDULE CALCULATION
         // =====================================================
+        function getLocalTimeHHMM() {
+            return new Date().toTimeString().slice(0, 5);
+        }
+
+        function setInspectionTimeNow(fieldId) {
+            const input = document.getElementById(fieldId);
+            if (!input) return;
+            input.value = getLocalTimeHHMM();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
         function initDefaultFormState() {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -5213,6 +5230,10 @@ body.auth-ok #authScreen{display:none}
 
             const inspectInput = document.getElementById('inspectDateTime');
             if (inspectInput) inspectInput.value = nowStr;
+            const tireStartInput = document.getElementById('tSignTimeStart');
+            if (tireStartInput) tireStartInput.value = getLocalTimeHHMM();
+            const inspectionStartInput = document.getElementById('signTimeStart');
+            if (inspectionStartInput) inspectionStartInput.value = getLocalTimeHHMM();
 
             const durValInput = document.getElementById('repairDurationValue');
             if (durValInput) durValInput.value = '1';
@@ -10347,6 +10368,18 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
             else if (tabName === 'parts' && window.PGSParts) PGSParts.render();
             else if ((tabName === 'garageStore' || tabName === 'garageStoreF5') && window.GarageStoreF1F5) GarageStoreF1F5.render(tabName === 'garageStoreF5' ? 'f5' : 'f1');
             else if (tabName === 'quote' && window.QG) QG.render();
+        }
+
+        function startNewInspection() {
+            const signOffFieldIds = [
+                'tSignInspector', 'tSignRecorder', 'tSignTeamLeader', 'tSignDriver', 'tSignSupervisor', 'tSignCustodian', 'tSignTimeEnd',
+                'signInspector', 'signRecorder', 'signTeamLeader', 'signDriver', 'signSupervisor', 'signCustodian', 'signTimeEnd'
+            ];
+            const hasSignOffData = signOffFieldIds.some(id => String(document.getElementById(id)?.value || '').trim() !== '');
+            if ((editingJobId || formHasData() || hasSignOffData || currentTireSwaps.length || currentDamageClaims.length)
+                && !confirm('เริ่มใบตรวจเช็คใหม่และล้างข้อมูลในฟอร์มปัจจุบันหรือไม่?')) return;
+            resetInspectionForm(false);
+            switchMainTab('inspect');
         }
 
         function showToast(message, isWarning = false) {
