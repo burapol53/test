@@ -917,7 +917,7 @@ body.auth-ok #authScreen{display:none}
             <aside class="w-full md:w-60 lg:w-64 shrink-0 md:sticky md:top-4">
                 <div class="bg-white p-1.5 md:p-2 rounded-2xl border border-red-200 shadow-sm">
                     <div class="hidden md:flex items-center justify-between px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-red-700">
-                        <span>เมนูงานอู่</span>
+                        <span id="garageMenuHeading">เมนูงานอู่</span>
                     </div>
                     <nav class="grid grid-cols-3 md:flex md:flex-col gap-1.5" aria-label="เมนูงานอู่">
                         <button onclick="switchMainTab('inspect')" id="tabBtnInspect" class="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-bold transition-all whitespace-nowrap bg-red-600 text-white shadow-sm md:w-full cursor-pointer">
@@ -2488,8 +2488,11 @@ body.auth-ok #authScreen{display:none}
         <!-- TAB 7: QUOTATION / SALES OFFER (ใบเสนอราคา/ใบเสนอขาย) -->
         <!-- อ้างอิงฟอร์ม Excel: ใบเสนอราคาประเมินราคาเบื้องต้น/ขออนุมัติซ่อม + ชีตทะเบียนลูกค้า -->
         <!-- ========================================== -->
-        <section id="viewQuote" class="hidden space-y-6">
+        <section id="viewQuote" class="hidden space-y-6" aria-label="ใบเสนอราคาและเอกสารจัดซื้อ">
             <div id="quoteRoot"></div>
+        </section>
+        <section id="viewQuoteCompare" class="hidden space-y-6" aria-label="เปรียบเทียบใบเสนอราคา">
+            <div id="quoteCompareRoot"></div>
         </section>
             </div>
         </div>
@@ -11221,8 +11224,8 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
         }
 
         function switchMainTab(tabName) {
-            const views = { inspect: 'viewInspect', tireTeam: 'viewTireTeam', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', garageStore: 'viewGarageStore', garageStoreF5: 'viewGarageStore', quote: 'viewQuote' };
-            const btns = { inspect: 'tabBtnInspect', tireTeam: 'tabBtnTireTeam', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', garageStore: 'tabBtnGarageStore', garageStoreF5: 'tabBtnGarageStoreF5', quote: 'tabBtnQuote' };
+            const views = { inspect: 'viewInspect', tireTeam: 'viewTireTeam', queue: 'viewQueue', handover: 'viewHandover', daily: 'viewDaily', monthly: 'viewMonthly', history: 'viewHistory', parts: 'viewParts', garageStore: 'viewGarageStore', garageStoreF5: 'viewGarageStore', quote: 'viewQuote', quoteCompare: 'viewQuoteCompare' };
+            const btns = { inspect: 'tabBtnInspect', tireTeam: 'tabBtnTireTeam', queue: 'tabBtnQueue', handover: 'tabBtnHandover', daily: 'tabBtnDaily', monthly: 'tabBtnMonthly', history: 'tabBtnHistory', parts: 'tabBtnParts', garageStore: 'tabBtnGarageStore', garageStoreF5: 'tabBtnGarageStoreF5', quote: 'tabBtnQuote', quoteCompare: 'tabBtnQuoteCompare' };
             const activeCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-bold transition-all whitespace-nowrap bg-red-600 text-white shadow-sm md:w-full cursor-pointer';
             const inactiveCls = 'relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer';
             if (!views[tabName]) tabName = 'history';
@@ -11253,6 +11256,7 @@ ${photos.map(photo => `<div class="ph"><div class="lbl">รูปถ่ายผ
             else if (tabName === 'parts' && window.PGSParts) PGSParts.render();
             else if ((tabName === 'garageStore' || tabName === 'garageStoreF5') && window.GarageStoreF1F5) GarageStoreF1F5.render(tabName === 'garageStoreF5' ? 'f5' : 'f1');
             else if (tabName === 'quote' && window.QG) QG.render();
+            else if (tabName === 'quoteCompare' && window.QGCompare) QGCompare.render();
         }
 
         function startNewInspection() {
@@ -15784,13 +15788,182 @@ function appSrc(id){
   return el?el.textContent.split(MARK).join(CLOSE):'';
 }
 function purchaseBoot(){
-  var css='<style>html.pmode aside{display:none!important}html.pmode #partsBell{display:none!important}</style>';
-  var js='<script>(function(){document.documentElement.className+=" pmode";document.title="จัดซื้อ — ใบเสนอราคา/ใบเสนอขาย";'+
-    'function lb(){var t=document.querySelector("header h1 .truncate");if(t)t.textContent="จัดซื้อ — ใบเสนอราคา / ใบเสนอขาย";'+
-    'var p=document.querySelector("header p");if(p)p.textContent="บริษัท พยัคฆ์ขนส่ง จำกัด • ฝ่ายจัดซื้อ (ใบเสนอราคา/ใบเสนอขาย)";'+
-    'try{switchMainTab("quote")}catch(e){}}'+
-    'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",lb);else lb();})();<\/script>';
-  return css+js;
+  var css='<style>'+
+    'html.pmode #partsBell{display:none!important}'+
+    'html.pmode #garageMenuHeading{display:none!important}'+
+    'html.pmode #tabBtnInspect,html.pmode #tabBtnTireTeam,html.pmode #tabBtnQueue,html.pmode #tabBtnHandover,'+
+    'html.pmode #tabBtnDaily,html.pmode #tabBtnMonthly,html.pmode #tabBtnHistory,html.pmode #tabBtnParts{display:none!important}'+
+    'html.pmode #tabBtnGarageStore,html.pmode #tabBtnGarageStoreF5{display:none!important}'+
+    'html:not(.pmode) #tabBtnQuote,html:not(.pmode) #tabBtnQuoteCompare{display:none!important}'+
+    'html.pmode #tabBtnQuote,html.pmode #tabBtnQuoteCompare{display:flex!important}'+
+    'html.pmode aside nav{grid-template-columns:1fr!important}'+
+    '</style>';
+  var js='<script>(function(){document.documentElement.className+=" pmode";document.title="จัดซื้อ";'+
+    'function lb(){var t=document.querySelector("header h1 .truncate");if(t)t.textContent="จัดซื้อ";'+
+    'var p=document.querySelector("header p");if(p)p.textContent="บริษัท พยัคฆ์ขนส่ง จำกัด • ฝ่ายจัดซื้อ";'+
+    'try{document.documentElement.classList.add("pmode")}catch(e){}'+
+    'var nav=document.querySelector("aside nav");if(nav&&!document.getElementById("tabBtnQuote")){'+
+    'var c="relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer";'+
+    'var a=document.createElement("button");a.type="button";a.id="tabBtnQuote";a.className=c;a.innerHTML=\'<i class="fa-solid fa-file-invoice-dollar text-sm md:text-base w-4 text-center shrink-0"></i><span>ใบเสนอราคา / เอกสารจัดซื้อ</span>\';a.onclick=function(){window.openPurchaseQuote()};nav.appendChild(a);'+
+    'var b=document.createElement("button");b.type="button";b.id="tabBtnQuoteCompare";b.className=c;b.innerHTML=\'<i class="fa-solid fa-scale-balanced text-sm md:text-base w-4 text-center shrink-0"></i><span>เปรียบเทียบใบเสนอราคา</span>\';b.onclick=function(){window.openPurchaseCompare()};nav.appendChild(b);'+
+    '}}'+
+    'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",lb);else lb();})();<'+'/script>';
+  var feature = '<script>'+String.raw`(function(){
+'use strict';
+var KEY='pgs_quotation_comparisons_v1',BUS='pgs_parts_bus_v1',F1='garage18w_garage_store_f1_v1',F5='garage18w_parts_hold_f5_v1';
+var root=null,doc=null,docs={};
+function read(k,f){try{return JSON.parse(localStorage.getItem(k)||'null')||f}catch(e){return f}}
+function write(){try{localStorage.setItem(KEY,JSON.stringify({docs:docs,updatedAt:Date.now()}));return true}catch(e){alert('บันทึกประวัติเปรียบเทียบราคาไม่สำเร็จ: พื้นที่จัดเก็บเต็ม');return false}}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){var n=Number(String(v==null?'':v).replace(/,/g,'').trim());return Number.isFinite(n)?n:0}
+function money(v){return num(v).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function id(){return 'QC-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function sources(){
+ var out=[],b=read(BUS,{requests:{},notices:{}}),cfg=read('pgs_bridge_cfg_v1',{room:'GARAGE-18W'}),room=cfg.room||'GARAGE-18W';
+ Object.keys(b.requests||{}).forEach(function(k){var r=b.requests[k];if(!r||r.status!=='pending'||(r.room&&r.room!==room))return;(r.lines||[]).forEach(function(x,i){out.push({key:'REQ|'+r.id+'|'+i,label:'ใบขอซื้อ '+r.id+' · '+(r.plate||r.jobId||'อู่')+' · '+(x.n||x.c||'อะไหล่'),code:x.c||'',name:x.n||x.c||'อะไหล่',unit:x.u||'',qty:num(x.q)||1,source:'ใบขอซื้อ '+r.id,sourceId:r.id})})});
+ var f1=read(F1,{items:[]});(f1.items||[]).forEach(function(x){var shortage=Math.max(0,num(x.minQty)-num(x.qty));if(shortage>0)out.push({key:'F1|'+(x.code||x.name),label:'F1 ขาด Min · '+(x.name||x.code),code:x.code||'',name:x.name||x.code||'อะไหล่',unit:x.unit||'',qty:shortage,source:'สโตร์อู่ F1',sourceId:x.code||''})});
+ var f5=read(F5,{holds:[]});(f5.holds||[]).forEach(function(x){if(['ส่งคืนสโตร์หลักแล้ว','เบิกไปใช้ต่อแล้ว'].indexOf(x.status)!==-1)return;out.push({key:'F5|'+(x.id||x.code),label:'F5 อะไหล่พัก · '+(x.name||x.code)+' · '+(x.plate||x.jobId||''),code:x.code||'',name:x.name||x.code||'อะไหล่',unit:x.unit||'',qty:num(x.qty)||1,source:'ที่พักอะไหล่ F5',sourceId:x.id||''})});
+ Object.keys(b.notices||{}).forEach(function(k){var x=b.notices[k];if(!x||x.kind!=='f5_return'||(x.room&&x.room!==room))return;out.push({key:'F5RETURN|'+x.id,label:'F5 ส่งคืน · '+(x.partName||x.code||'อะไหล่'),code:x.code||'',name:x.partName||x.code||'อะไหล่',unit:x.unit||'',qty:num(x.qty)||1,source:'ส่งคืนจาก F5',sourceId:x.id||''})});
+ return out;
+}
+function blank(){return {id:id(),date:new Date().toISOString().slice(0,10),subject:'',sourceKey:'',sourceLabel:'',vendors:[{name:'Vendor A'},{name:'Vendor B'},{name:'Vendor C'}],items:[],sign:{prepared:'',checked:'',approved:''},status:'รออนุมัติ',createdAt:Date.now(),updatedAt:Date.now()}}
+function newLine(x){return {code:x.code||'',name:x.name||'',unit:x.unit||'',qty:num(x.qty)||1,source:x.source||'เพิ่มเอง',sourceId:x.sourceId||'',vendors:[{price:'',lead:'',terms:'',note:''},{price:'',lead:'',terms:'',note:''},{price:'',lead:'',terms:'',note:''}],recommended:0,reason:''}}
+function totalLine(it){var v=it.vendors[it.recommended]||{};return num(v.price)*num(it.qty)}
+function render(){
+ if(!root)return;
+ var opts=sources().map(function(x){return '<option value="'+esc(x.key)+'">'+esc(x.label)+'</option>'}).join('');
+ var vendors=doc.vendors.map(function(v,i){return '<div class="qcvendor"><label>ชื่อผู้ขาย '+String.fromCharCode(65+i)+'<input data-vendor="'+i+'" value="'+esc(v.name)+'"></label></div>'}).join('');
+ var rows=doc.items.map(function(it,i){
+  var valid=it.vendors.map(function(v){return num(v.price)>0?num(v.price):Infinity}),min=Math.min.apply(Math,valid);
+  var minIdx=valid.indexOf(min);
+  var prices=it.vendors.map(function(v,j){return '<td class="'+(j===minIdx&&min<Infinity?'qc-best':'')+'"><input type="number" min="0" step="0.01" data-item="'+i+'" data-v="'+j+'" data-field="price" value="'+esc(v.price)+'" placeholder="บาท/หน่วย"><div class="qc-sub">รวม '+money(num(v.price)*num(it.qty))+' บาท</div><input data-item="'+i+'" data-v="'+j+'" data-field="lead" value="'+esc(v.lead)+'" placeholder="Lead time"><input data-item="'+i+'" data-v="'+j+'" data-field="terms" value="'+esc(v.terms)+'" placeholder="เครดิต/ชำระเงิน"><input data-item="'+i+'" data-v="'+j+'" data-field="note" value="'+esc(v.note)+'" placeholder="หมายเหตุ">'+(j===minIdx&&min<Infinity?'<span class="qc-low">ราคาต่ำสุด</span>':'')+'</td>'}).join('');
+  var rec=it.recommended;
+  return '<tr><td><b>'+esc(it.name)+'</b><div class="qc-sub">'+esc(it.code)+' · '+esc(it.source)+'</div><div class="qc-qty">จำนวน <input type="number" min="0.01" step="any" data-item="'+i+'" data-field="qty" value="'+esc(it.qty)+'"> '+esc(it.unit)+'</div></td>'+prices+'<td><select data-item="'+i+'" data-field="recommended">'+[0,1,2].map(function(j){return '<option value="'+j+'" '+(rec===j?'selected':'')+'>'+esc(doc.vendors[j].name)+'</option>'}).join('')+'</select><input data-item="'+i+'" data-field="reason" value="'+esc(it.reason)+'" placeholder="เหตุผลที่แนะนำ"><div class="qc-sub">'+(minIdx<3?'<span class="qc-low">ราคาต่ำสุด: '+esc(doc.vendors[minIdx].name)+'</span>':'ยังไม่มีราคา')+'</div><b>ยอดเสนอ '+money(totalLine(it))+' บาท</b></td><td><button type="button" class="qc-remove" data-remove="'+i+'">ลบ</button></td></tr>';
+ }).join('');
+ var sum=doc.items.reduce(function(a,it){return a+totalLine(it)},0);
+ var history=Object.keys(docs).map(function(k){return docs[k]}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)}).slice(0,20).map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.id+' · '+x.subject+' · '+x.status)+'</option>'}).join('');
+ root.innerHTML='<section id="qcPanel"><div class="qc-head"><div><h2>📊 เปรียบเทียบใบเสนอราคาเพื่อเสนอผู้บริหารอนุมัติ</h2><p>เปรียบเทียบผู้ขาย 3 ราย · เชื่อมใบขอซื้อ, สโตร์อู่ F1 และที่พักอะไหล่ F5</p></div><div class="qc-actions"><button type="button" id="qcNew">＋ สร้างรายการใหม่</button><button type="button" id="qcSave">บันทึกประวัติ</button><button type="button" id="qcPrint" class="primary">🖨 พิมพ์ใบเปรียบเทียบราคาเสนอผู้บริหาร</button></div></div>'+
+ '<div class="qc-meta"><label>เลขที่เอกสาร<input value="'+esc(doc.id)+'" readonly></label><label>วันที่<input type="date" data-doc="date" value="'+esc(doc.date)+'"></label><label>เรื่อง/โครงการ<input data-doc="subject" value="'+esc(doc.subject)+'" placeholder="ระบุรายการจัดซื้อ"></label><label>โหลดประวัติ<select id="qcHistory"><option value="">— เลือกเอกสารเดิม —</option>'+history+'</select></label></div>'+
+ '<div class="qc-source"><label>ดึงรายการจากใบขอซื้อ / F1 / F5<select id="qcSource"><option value="">— เลือกรายการเพื่อเพิ่ม —</option>'+opts+'</select></label><button type="button" id="qcAddSource">＋ เพิ่มรายการที่เลือก</button><label>เพิ่มรายการเอง<input id="qcManual" placeholder="ชื่ออะไหล่ / วัสดุ"></label><button type="button" id="qcAddManual">＋ เพิ่มเอง</button></div>'+
+ '<div class="qc-vendors">'+vendors+'</div>'+
+ '<div class="qc-table"><table><thead><tr><th>รายการ / จำนวน</th><th>Vendor A<br>ราคาต่อหน่วย · รวม · ส่ง · เครดิต · หมายเหตุ</th><th>Vendor B<br>ราคาต่อหน่วย · รวม · ส่ง · เครดิต · หมายเหตุ</th><th>Vendor C<br>ราคาต่อหน่วย · รวม · ส่ง · เครดิต · หมายเหตุ</th><th>ผู้ขายแนะนำ / เหตุผล</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="qc-empty">ยังไม่มีรายการ — เลือกจากใบขอซื้อหรือ F1/F5 ด้านบน</td></tr>')+'</tbody></table></div>'+
+ '<div class="qc-bottom"><div><h3>สรุปยอดเงินเสนออนุมัติ</h3><div class="qc-total">'+money(sum)+' บาท</div><small>คำนวณจากราคาต่อหน่วย × จำนวน ของผู้ขายที่แนะนำแต่ละรายการ</small></div><label>สถานะ<select data-doc="status"><option '+(doc.status==='รออนุมัติ'?'selected':'')+'>รออนุมัติ</option><option '+(doc.status==='อนุมัติ'?'selected':'')+'>อนุมัติ</option><option '+(doc.status==='ไม่อนุมัติ'?'selected':'')+'>ไม่อนุมัติ</option></select></label></div>'+
+ '<div class="qc-sign"><div><b>ผู้จัดทำ (เจ้าหน้าที่จัดซื้อ)</b><input data-sign="prepared" value="'+esc(doc.sign.prepared)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div><div><b>ผู้ตรวจสอบ (หัวหน้าแผนก/สโตร์)</b><input data-sign="checked" value="'+esc(doc.sign.checked)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div><div><b>ผู้อนุมัติ (ผู้บริหาร/ผู้จัดการ)</b><input data-sign="approved" value="'+esc(doc.sign.approved)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div></div>'+
+ '<div class="qc-foot">เอกสารเปรียบเทียบราคาเพื่อประกอบการพิจารณาอนุมัติ · เก็บประวัติไว้ในเบราว์เซอร์เครื่องนี้</div></section>';
+}
+function bind(){
+ root.addEventListener('input',function(e){
+  var t=e.target,i=Number(t.getAttribute('data-item')),v=Number(t.getAttribute('data-v')),f=t.getAttribute('data-field');
+  if(t.hasAttribute('data-doc'))doc[t.getAttribute('data-doc')]=t.value;
+  if(t.hasAttribute('data-sign'))doc.sign[t.getAttribute('data-sign')]=t.value;
+  if(t.hasAttribute('data-vendor'))doc.vendors[Number(t.getAttribute('data-vendor'))].name=t.value;
+  if(f&&doc.items[i]){if(f==='qty')doc.items[i].qty=num(t.value);else if(f==='reason'||f==='recommended')doc.items[i][f]=f==='recommended'?Number(t.value):t.value;else doc.items[i].vendors[v][f]=t.value; }
+ });
+ root.addEventListener('change',function(e){
+  var t=e.target;if(t.id==='qcHistory'&&t.value){doc=JSON.parse(JSON.stringify(docs[t.value]));render();return}
+  if(t.hasAttribute('data-field')||t.hasAttribute('data-vendor')||t.hasAttribute('data-doc')||t.hasAttribute('data-sign'))render();
+ });
+ root.addEventListener('click',function(e){
+  var t=e.target;
+  if(t.id==='qcNew'){doc=blank();render()}
+  if(t.id==='qcSave'){save()}
+  if(t.id==='qcPrint'){save();window.print()}
+  if(t.id==='qcAddSource'){var key=document.getElementById('qcSource').value,x=sources().find(function(z){return z.key===key});if(x){doc.items.push(newLine(x));render()}}
+  if(t.id==='qcAddManual'){var n=document.getElementById('qcManual').value.trim();if(n){doc.items.push(newLine({name:n,qty:1,source:'เพิ่มเอง'}));render()}}
+  if(t.hasAttribute('data-remove')){doc.items.splice(Number(t.getAttribute('data-remove')),1);render()}
+ });
+}
+function save(){doc.updatedAt=Date.now();docs[doc.id]=JSON.parse(JSON.stringify(doc));if(write()){var el=root.querySelector('.qc-foot');if(el)el.textContent='บันทึกประวัติ '+doc.id+' แล้ว · '+new Date().toLocaleString('th-TH');}}
+
+function applyProcurementLanguage(){
+ if(!document.documentElement.classList.contains('pmode'))return;
+ var box=document.getElementById('viewQuote');
+ if(!box)return;
+ var pairs=[
+  ['ใบเสนอราคา / ใบเสนอขาย','ใบเสนอราคา / เอกสารจัดซื้อ'],
+  ['ใบเสนอขายอะไหล่','เอกสารจัดซื้ออะไหล่'],
+  ['ใบเสนอขาย','เอกสารจัดซื้อ'],
+  ['ผู้เสนอขาย','ผู้จัดทำ/ฝ่ายจัดซื้อ'],
+  ['ผู้อนุมัติซ่อม/ลูกค้า','ผู้อนุมัติ/ผู้บริหาร'],
+  ['ผู้อนุมัติซ่อม','ผู้อนุมัติ/ผู้บริหาร'],
+  ['ช่าง/ผู้ประเมิน','ผู้ตรวจสอบ/สโตร์'],
+  ['ฝ่ายสต็อก/สโตร์','ผู้ตรวจสอบ/สโตร์'],
+  ['ผู้ออกเอกสาร','ผู้จัดทำ/ฝ่ายจัดซื้อ'],
+  ['ผู้จัดการอู่','ผู้อนุมัติ/ผู้บริหาร'],
+  ['ข้อมูลลูกค้า','ข้อมูลผู้ขาย'],
+  ['ทะเบียนลูกค้า','ทะเบียนผู้ขาย'],
+  ['ลูกค้า','ผู้ขาย']
+ ];
+ function cleanTextNode(n){
+  var value=n.nodeValue;
+  for(var i=0;i<pairs.length;i++)value=value.split(pairs[i][0]).join(pairs[i][1]);
+  if(value!==n.nodeValue)n.nodeValue=value;
+ }
+ function clean(rootNode){
+  if(!rootNode)return;
+  var walker=document.createTreeWalker(rootNode,NodeFilter.SHOW_TEXT),nodes=[],n;
+  while((n=walker.nextNode()))nodes.push(n);
+  nodes.forEach(cleanTextNode);
+  rootNode.querySelectorAll('input,textarea,button,[title],[aria-label]').forEach(function(el){
+   ['placeholder','title','aria-label'].forEach(function(attr){
+    if(!el.hasAttribute(attr))return;
+    var value=el.getAttribute(attr);
+    for(var i=0;i<pairs.length;i++)value=value.split(pairs[i][0]).join(pairs[i][1]);
+    el.setAttribute(attr,value);
+   });
+  });
+ }
+ clean(box);
+ if(!box.__procurementObserver){
+  var observer=new MutationObserver(function(records){
+   records.forEach(function(r){
+    if(r.type==='characterData')cleanTextNode(r.target);
+    else r.addedNodes.forEach(function(n){
+     if(n.nodeType===Node.TEXT_NODE)cleanTextNode(n);
+     else if(n.nodeType===Node.ELEMENT_NODE)clean(n);
+    });
+   });
+  });
+  observer.observe(box,{subtree:true,childList:true,characterData:true});
+  box.__procurementObserver=observer;
+ }
+}
+
+function init(){
+ var v=document.getElementById('viewQuoteCompare');if(!v)return;
+ var style=document.createElement('style');style.textContent='#viewQuoteCompare{overflow:auto!important}#qcPanel{font-family:Sarabun,Kanit,"Noto Sans Thai",sans-serif;color:#172033;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin:0 0 16px}#qcPanel *{box-sizing:border-box}#qcPanel h2{font-size:20px!important;margin:0;color:#991b1b}#qcPanel p{margin:4px 0;color:#64748b}#qcPanel button{border:1px solid #cbd5e1;border-radius:9px;padding:8px 12px;background:#fff;font-weight:700;cursor:pointer}#qcPanel button.primary{background:#991b1b;color:white;border-color:#991b1b}#qcPanel input,#qcPanel select{border:1px solid #cbd5e1;border-radius:7px;padding:7px;width:100%;min-width:0;font:inherit;background:#fff}#qcPanel label{display:block;font-size:12px;font-weight:700;color:#475569}#qcPanel .qc-head,#qcPanel .qc-actions,#qcPanel .qc-source,#qcPanel .qc-vendors,#qcPanel .qc-meta,#qcPanel .qc-bottom{display:flex;gap:10px;align-items:end;flex-wrap:wrap}#qcPanel .qc-head{justify-content:space-between;margin-bottom:14px}#qcPanel .qc-actions{justify-content:flex-end}#qcPanel .qc-meta{margin:10px 0}#qcPanel .qc-meta label{flex:1 1 160px}#qcPanel .qc-source{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;margin:10px 0}#qcPanel .qc-source label{flex:1 1 200px}#qcPanel .qc-vendors{margin:10px 0}#qcPanel .qcvendor{flex:1 1 160px}#qcPanel .qc-table{overflow:auto;width:100%;border:1px solid #e2e8f0;border-radius:10px}#qcPanel table{border-collapse:collapse;width:100%;min-width:1100px;font-size:12px}#qcPanel th{background:#f1f5f9;padding:9px;text-align:left;vertical-align:top}#qcPanel td{padding:8px;border-top:1px solid #e2e8f0;vertical-align:top;min-width:155px}#qcPanel td:first-child{min-width:190px}#qcPanel td input{margin:3px 0}#qcPanel .qc-sub{font-size:11px;color:#64748b;margin:3px 0}#qcPanel .qc-qty{margin-top:8px;font-size:12px}#qcPanel .qc-qty input{width:75px}#qcPanel .qc-best{background:#f0fdf4}#qcPanel .qc-low{display:inline-block;background:#dcfce7;color:#166534;padding:3px 7px;border-radius:6px;font-weight:800}#qcPanel .qc-remove{color:#b91c1c;padding:5px}#qcPanel .qc-empty{text-align:center;padding:20px;color:#64748b}#qcPanel .qc-bottom{justify-content:space-between;background:#f8fafc;padding:12px;border-radius:10px;margin-top:12px}#qcPanel .qc-bottom h3{margin:0;font-size:15px}#qcPanel .qc-total{font-size:24px;font-weight:800;color:#15803d}#qcPanel .qc-sign{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}#qcPanel .qc-sign>div{border:1px solid #cbd5e1;border-radius:10px;padding:12px;min-height:120px}#qcPanel .qc-sign b{display:block;margin-bottom:8px}#qcPanel .qc-signline{margin-top:24px;font-size:11px;color:#64748b}#qcPanel .qc-foot{font-size:11px;color:#64748b;margin-top:12px}@media(max-width:760px){#qcPanel .qc-sign{grid-template-columns:1fr}#qcPanel .qc-head{align-items:flex-start}#qcPanel .qc-actions{width:100%}#qcPanel .qc-actions button{flex:1}}@page{size:A4 landscape;margin:10mm}@media print{body *{visibility:hidden!important}#qcPanel,#qcPanel *{visibility:visible!important}#qcPanel{position:absolute;left:0;top:0;width:100%;margin:0;padding:0;border:0}#qcPanel .qc-actions,#qcPanel .qc-source,#qcPanel .qc-remove{display:none!important}#qcPanel input,#qcPanel select{border:0!important;padding:2px!important;background:transparent!important}#qcPanel table{min-width:0!important;font-size:8pt!important}#qcPanel th,#qcPanel td{padding:4px!important}#qcPanel .qc-sign{grid-template-columns:repeat(3,1fr);break-inside:avoid}#qcPanel .qc-bottom{break-inside:avoid}#qcPanel h2{font-size:16pt!important}}';document.head.appendChild(style);
+ docs=read(KEY,{docs:{}}).docs||{};doc=blank();root=document.createElement('div');root.id='qcFeatureRoot';v.insertBefore(root,v.firstChild);bind();render();
+window.QGCompare={render:render};
+function setPurchaseMenuActive(active){
+ var activeCls='relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-bold transition-all whitespace-nowrap bg-red-600 text-white shadow-sm md:w-full cursor-pointer';
+ var inactiveCls='relative flex flex-col md:flex-row items-center justify-center md:justify-start gap-1 md:gap-2.5 px-2 py-2.5 md:px-3.5 md:py-2.5 rounded-xl text-[11px] md:text-sm font-medium transition-all whitespace-nowrap text-slate-700 bg-red-50/40 md:bg-transparent hover:bg-red-50 hover:text-red-700 md:w-full cursor-pointer';
+ var qb=document.getElementById('tabBtnQuote'),cb=document.getElementById('tabBtnQuoteCompare');
+ if(qb)qb.className=active==='quote'?activeCls:inactiveCls;
+ if(cb)cb.className=active==='compare'?activeCls:inactiveCls;
+}
+window.openPurchaseCompare=function(){
+ try{if(typeof switchMainTab==='function')switchMainTab('quoteCompare')}catch(e){}
+ var q=document.getElementById('viewQuote'),c=document.getElementById('viewQuoteCompare');
+ if(q)q.classList.add('hidden');
+ if(c)c.classList.remove('hidden');
+ setPurchaseMenuActive('compare');
+ if(window.QGCompare)window.QGCompare.render();
+};
+window.openPurchaseQuote=function(){
+ try{if(typeof switchMainTab==='function')switchMainTab('quote')}catch(e){}
+ var q=document.getElementById('viewQuote'),c=document.getElementById('viewQuoteCompare');
+ if(c)c.classList.add('hidden');
+ if(q)q.classList.remove('hidden');
+ setPurchaseMenuActive('quote');
+ if(window.QG)window.QG.render();
+};
+
+applyProcurementLanguage();
+window.openPurchaseCompare();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();`+'<'+'/script>';
+  return css+js+feature;
 }
 function ensure(key){
   if(frames[key])return frames[key];
