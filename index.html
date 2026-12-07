@@ -15875,6 +15875,29 @@ function render(){
  '<div class="qc-sign"><div><b>ผู้จัดทำ (เจ้าหน้าที่จัดซื้อ)</b><input data-sign="prepared" value="'+esc(doc.sign.prepared)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div><div><b>ผู้ตรวจสอบ (หัวหน้าแผนก/สโตร์)</b><input data-sign="checked" value="'+esc(doc.sign.checked)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div><div><b>ผู้อนุมัติ (ผู้บริหาร/ผู้จัดการ)</b><input data-sign="approved" value="'+esc(doc.sign.approved)+'" placeholder="ชื่อ-นามสกุล"><div class="qc-signline">ลงชื่อ ........................................ วันที่ ........../........../..........</div></div></div>'+
  '<div class="qc-foot">กำลังตรวจสอบแหล่งข้อมูลและสถานะการซิงก์…</div></section>';
 }
+function printComparisonDocument(){
+ var w=window.open('','_blank');
+ if(!w){alert('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up สำหรับเว็บไซต์นี้แล้วลองอีกครั้ง');return}
+ var d=doc, vendors=d.vendors||[], items=d.items||[];
+ function fmt(v){return money(v)}
+ function cell(v){return '<td>'+esc(v==null||v===''?'-':v)+'</td>'}
+ var rows=items.map(function(it,idx){
+  var vs=it.vendors||[], rec=Math.max(0,Math.min(2,Number(it.recommended)||0)), chosen=vs[rec]||{}, qty=num(it.qty), line=num(chosen.price)*qty;
+  var vendorCells=[0,1,2].map(function(j){var v=vs[j]||{};return '<td><b>'+fmt(v.price)+' บาท</b><br>รวม '+fmt(num(v.price)*qty)+' บาท<br>ค่าส่ง: '+esc(v.shipping||v.deliveryCost||v.shipCost||'-')+'<br>ส่ง: '+esc(v.lead||'-')+'<br>เครดิต: '+esc(v.terms||'-')+'<br>หมายเหตุ: '+esc(v.note||'-')+'</td>'}).join('');
+  return '<tr><td class="item"><b>'+(idx+1)+'. '+esc(it.name||'-')+'</b><small>รหัส: '+esc(it.code||'-')+' · แหล่งที่มา: '+esc(it.source||'-')+'</small><small>จำนวน: '+esc(qty)+' '+esc(it.unit||'')+'</small></td>'+vendorCells+'<td><b>'+esc(vendors[rec]&&vendors[rec].name||('ผู้ขาย '+String.fromCharCode(65+rec)))+'</b><br>'+esc(it.reason||'-')+'<br><b>'+fmt(line)+' บาท</b></td></tr>';
+ }).join('');
+ var total=items.reduce(function(a,it){return a+totalLine(it)},0);
+ var vendorHeads=[0,1,2].map(function(j){return '<th>ผู้ขาย '+String.fromCharCode(65+j)+'<br>'+esc(vendors[j]&&vendors[j].name||'-')+'</th>'}).join('');
+ var html='<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ใบเปรียบเทียบราคา '+esc(d.id)+'</title><style>'+
+ '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#111827;font-family:Tahoma,"Sarabun",sans-serif;font-size:10pt}body{padding:0}.toolbar{margin:0 0 12px;text-align:right}.toolbar button{padding:8px 16px;border:0;border-radius:6px;background:#991b1b;color:#fff;font-weight:bold;cursor:pointer}.paper{width:100%;}.company{text-align:center;font-size:17pt;font-weight:bold;color:#991b1b;margin-bottom:2px}.subtitle{text-align:center;font-size:13pt;font-weight:bold;margin:2px 0 12px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;border:1px solid #9ca3af;padding:8px;margin-bottom:10px}.meta b{display:inline-block;min-width:95px}.tablewrap{width:100%}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}th,td{border:1px solid #6b7280;padding:5px;vertical-align:top;overflow-wrap:anywhere}th{background:#fee2e2;text-align:center;font-weight:bold}th:first-child{width:20%}th:last-child{width:15%}td.item small{display:block;color:#4b5563;margin-top:3px}.summary{margin:12px 0 8px;padding:10px;border:2px solid #991b1b;display:flex;justify-content:space-between;align-items:center}.summary strong{font-size:16pt;color:#991b1b}.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px;break-inside:avoid}.sign>div{text-align:center;min-height:95px}.sign .line{border-bottom:1px solid #111827;height:42px;margin:0 12px 6px}.sign small{display:block;margin-top:5px;color:#4b5563}.note{margin-top:10px;font-size:8pt;color:#4b5563}@media print{.toolbar{display:none!important}html,body{width:100%;height:auto!important;overflow:visible!important}.paper{break-inside:auto}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}.summary,.sign{break-inside:avoid;page-break-inside:avoid}}'+'</style></head><body><div class="toolbar"><button onclick="window.print()">พิมพ์ / บันทึก PDF</button></div><main class="paper">'+
+ '<div class="company">บริษัท พยัคฆ์ขนส่ง จำกัด</div><div class="subtitle">ใบเปรียบเทียบราคาเสนอผู้บริหารอนุมัติ</div>'+
+ '<div class="meta"><div><b>เลขที่เอกสาร:</b> '+esc(d.id||'-')+'</div><div><b>วันที่:</b> '+esc(d.date||'-')+'</div><div style="grid-column:1/-1"><b>เรื่อง / โครงการ:</b> '+esc(d.subject||'-')+'</div><div><b>สถานะ:</b> '+esc(d.status||'รออนุมัติ')+'</div></div>'+
+ '<div class="tablewrap"><table><thead><tr><th>รายการ / จำนวน</th>'+vendorHeads+'<th>ผู้ขายแนะนำ / เหตุผล / ยอดเสนอ</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" style="text-align:center;padding:18px">ไม่มีรายการเปรียบเทียบราคา</td></tr>')+'</tbody></table></div>'+
+ '<div class="summary"><b>สรุปยอดเงินเสนออนุมัติ</b><strong>'+fmt(total)+' บาท</strong></div>'+
+ '<div class="sign"><div><div class="line">'+esc(d.sign&&d.sign.prepared||'')+'</div><b>ผู้จัดทำ</b><small>ลงชื่อ ........................................</small><small>วันที่ ........../........../..........</small></div><div><div class="line">'+esc(d.sign&&d.sign.checked||'')+'</div><b>ผู้ตรวจสอบ</b><small>ลงชื่อ ........................................</small><small>วันที่ ........../........../..........</small></div><div><div class="line">'+esc(d.sign&&d.sign.approved||'')+'</div><b>ผู้อนุมัติ</b><small>ลงชื่อ ........................................</small><small>วันที่ ........../........../..........</small></div></div>'+
+ '<div class="note">เอกสารนี้จัดทำเพื่อประกอบการพิจารณาอนุมัติจัดซื้อ โดยแสดงราคาต่อหน่วย เงื่อนไขการส่งมอบ และเครดิตตามข้อมูลที่บันทึก</div></main><script>window.onload=function(){setTimeout(function(){window.focus();window.print()},300)};<\/script></body></html>';
+ w.document.open();w.document.write(html);w.document.close();
+}
 function bind(){
  root.addEventListener('input',function(e){
   var t=e.target,i=Number(t.getAttribute('data-item')),v=Number(t.getAttribute('data-v')),f=t.getAttribute('data-field');
@@ -15891,7 +15914,7 @@ function bind(){
   var t=e.target;
   if(t.id==='qcNew'){doc=blank();render()}
   if(t.id==='qcSave'){save()}
-  if(t.id==='qcPrint'){save();window.print()}
+  if(t.id==='qcPrint'){save();printComparisonDocument()}
   if(t.id==='qcExport'){exportExcel()}
   if(t.id==='qcAddSource'){var key=document.getElementById('qcSource').value,x=sources().find(function(z){return z.key===key});if(x){doc.items.push(newLine(x));render()}}
   if(t.id==='qcAddManual'){var n=document.getElementById('qcManual').value.trim();if(n){doc.items.push(newLine({name:n,qty:1,source:'เพิ่มเอง'}));render()}}
